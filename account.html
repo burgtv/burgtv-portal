@@ -161,6 +161,7 @@
     </style>
   <script src="/assets/js/lang-dropdown.js?v=20261010-1" defer></script>
   <script src="/assets/js/bv-chrome.js?v=20261010-1" defer></script>
+  <script src="/assets/js/bv-tv-collegate.js?v=20261202" defer></script>
 </head>
 <body>
     <div class="lang-switch" style="position:fixed;top:.75rem;right:.75rem;z-index:1000;display:flex;gap:.25rem">
@@ -217,6 +218,24 @@
             <p class="sy-intro" data-i18n="sy_intro">I dispositivi collegati condividono profili, playlist, preferiti e visti. Contenuti e nomi dei dispositivi sono cifrati: qui vedi solo il tipo di dispositivo e le date.</p>
             <div id="syncMsg" class="sy-msg" role="status" aria-live="polite"></div>
             <div id="syncGroups"></div>
+        </div>
+
+        <!-- 02/12/2026 "Accedi dal telefono": TV entrate approvando un QR dal telefono (sessione "tv"). Compare solo se il
+             server ha la rotta account/tv-sessions e c'e' almeno una TV. Togliere chiede la password. -->
+        <div class="section" id="tvsSection" style="display:none;" aria-labelledby="tvsTitle">
+            <div class="section-title" id="tvsTitle"></div>
+            <p class="sy-intro" id="tvsIntro"></p>
+            <div id="tvsList"></div>
+            <div id="tvsAsk" style="display:none;margin-top:12px">
+                <label for="tvsPw" class="sy-label" id="tvsPwLabel"></label>
+                <input id="tvsPw" type="password" autocomplete="current-password" style="width:100%;padding:14px;background:transparent;border:1px solid var(--border);border-radius:10px;color:var(--text);font:inherit;outline:none;">
+                <div style="display:flex;gap:8px;margin-top:8px">
+                    <button type="button" class="btn btn-secondary" id="tvsCancel" style="margin:0"></button>
+                    <button type="button" class="btn btn-primary" id="tvsConfirm" style="margin:0"></button>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary" id="tvsAll" style="display:none;margin-top:12px"></button>
+            <div id="tvsMsg" class="sy-msg" role="status" aria-live="polite"></div>
         </div>
 
         <div class="section">

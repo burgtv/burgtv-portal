@@ -244,6 +244,8 @@
     $("btnCode").disabled = true;
     try {
       info = await loadInfo();
+      // 02/12 "Accedi dal telefono": un codice di ACCESSO della TV (scritto a mano da burgtv.com/tv) si approva su /approva
+      if ((info.wants || []).includes("login")) { location.replace("/approva#c=" + encodeURIComponent(code) + (qrKey ? "&k=" + encodeURIComponent(qrKey) : "")); return; }
       // La chiave del QR vince: se il server ne propone un'altra, ci fermiamo.
       if (qrKey && qrKey !== info.pubkey) { show($("codeMsg"), "err", t("keyMismatch")); $("btnCode").disabled = false; return; }
       tvKey = qrKey || info.pubkey;

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <!-- "Accedi dal telefono" (PROGETTO accedi-dal-telefono v4): primo script, toglie il frammento (#c=...&k=...)
+       dall'indirizzo appena letto in memoria. Nessuno script di terzi tranne Turnstile (caricato solo al primo uso). -->
+  <script src="/approva/approva.js?v=20261202"></script>
+  <script src="/approva/testi.js?v=20261202"></script>
+  <script src="/assets/js/bv-turnstile.js?v=20261010-1" defer></script>
+  <link rel="stylesheet" href="/approva/approva.css?v=20261202">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Approva questa TV - BurgTV</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <meta name="theme-color" content="#B94A8E">
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="logo"><img src="/logo.png" alt="BurgTV" width="76" height="40"></div>
+    <select class="lang" id="lang" aria-label="Language / Lingua"><option value="it">Italiano</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="tr">Türkçe</option><option value="nl">Nederlands</option><option value="pl">Polski</option><option value="ru">Русский</option><option value="ar">العربية</option></select>
+  </header>
+  <h1 data-t="title">Approva questa TV</h1>
+  <p class="sub" data-t="sub"></p>
+
+  <section class="card" id="stepCode">
+    <label for="code" data-t="codeLabel"></label>
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" inputmode="text">
+    <button id="btnCode" data-t="next"></button>
+    <div id="codeMsg"></div>
+  </section>
+
+  <section class="card hidden" id="stepTv">
+    <p data-t="checkTitle"></p>
+    <div class="sas" id="sas"></div>
+    <p class="small" data-t="checkHint"></p>
+    <button id="btnSame" class="hidden" data-t="same"></button>
+    <dl class="tv">
+      <dt data-t="tvName"></dt><dd id="tvName"></dd>
+      <dt data-t="tvModel"></dt><dd id="tvModel"></dd>
+      <dt data-t="tvCountry" id="tvCountryL"></dt><dd id="tvCountry"></dd>
+    </dl>
+    <p class="small" data-t="tvNote"></p>
+    <div id="netWarn" class="warn hidden"></div>
+  </section>
+
+  <section class="card hidden" id="stepLogin">
+    <h2 data-t="loginTitle"></h2>
+    <div id="asBox" class="hidden">
+      <p class="who" id="asWho"></p>
+      <button id="btnAs" data-t="continue"></button>
+      <button id="btnOther" class="sec" data-t="other"></button>
+    </div>
+    <form id="loginForm" class="hidden" autocomplete="on">
+      <label for="email" data-t="email"></label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password" data-t="pass"></label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <div class="turnstile-wrapper"><div class="cf-turnstile" data-sitekey="0x4AAAAAACI9QL47xbPexYyL"></div></div>
+      <button id="btnLogin" type="submit" data-t="login"></button>
+      <p class="small"><a href="/forgot-password.html" data-t="forgot"></a></p>
+      <p class="small" id="noAccount"></p>
+    </form>
+    <div id="loginMsg"></div>
+  </section>
+
+  <section class="card hidden" id="stepConfirm">
+    <p><span data-t="account"></span>: <span class="who" id="accWho"></span></p>
+    <div id="situation"></div>
+    <div id="devices" class="hidden"></div>
+    <div id="pwBox" class="hidden">
+      <label for="pw2" data-t="replacePw"></label>
+      <input id="pw2" type="password" autocomplete="current-password">
+    </div>
+    <p class="warn" data-t="safety"></p>
+    <button id="btnApprove" disabled data-t="approve"></button>
+    <button id="btnDeny" class="sec" data-t="deny"></button>
+    <div id="confirmMsg"></div>
+  </section>
+
+  <section class="card hidden" id="stepDone">
+    <div id="doneMsg"></div>
+  </section>
+
+  <p class="small"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span data-t="privacy"></span></p>
+</main>
+</body>
+</html>
