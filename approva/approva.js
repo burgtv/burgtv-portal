@@ -77,6 +77,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const mask = (e) => { const [u, d] = String(e || "").split("@"); return u ? u.slice(0, 1) + "***" + (u.length > 1 ? u.slice(-1) : "") + "@" + (d || "") : ""; };
 
   // ---------- stato ----------
+  let approved = false;
   let code = null, tvInfo = null, approvalToken = null, sessionToken = null, situationData = null, pollTimer = null;
   const portal = (() => { try { const s = localStorage.getItem("session_token"), e = localStorage.getItem("user_email"); return s && e ? { s, e } : null; } catch (_) { return null; } })();
   const isPlay = () => tvInfo && tvInfo.tv && tvInfo.tv.variant === "play";
@@ -102,7 +103,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   function errText(r) {
     const e = r.body && r.body.error;
-    if (r.status === 0) return t("net");
+    if (r.status === 0 || r.status >= 500) return t("net");
     if (r.status === 404) return t("badCode");
     if (r.status === 429) return t(e === "too_many_approvals" ? "tooManyApprovals" : "tooMany");
     if (e === "wrong_credentials" || e === "wrong_password") return t("wrongPw");
@@ -114,7 +115,8 @@ document.addEventListener("DOMContentLoaded", function () {
     if (e === "session_invalid") return t("sessionGone");
     if (e === "not_your_device" || e === "replace_required") return t("pickOne");
     if (e === "reauth_required") return t("replacePw");
-    return t("net");
+    if (e === "wrong_state") return t("wrongState");
+    return t("server");
   }
 
   // ---------- 1. codice ----------
@@ -136,6 +138,7 @@ document.addEventListener("DOMContentLoaded", function () {
     $("sas").textContent = await sasOf(key);
     $("stepCode").classList.add("hidden"); $("stepTv").classList.remove("hidden");
     renderTv(); renderNoAccount();
+    $("btnDenyTv").classList.remove("hidden");
     // codice scritto a mano: si va avanti solo dopo "Il numero e' uguale" (con il QR la chiave e' gia' certa)
     if (BV_FRAG.k) showLogin(); else { $("btnSame").classList.remove("hidden"); $("btnSame").onclick = () => { $("btnSame").classList.add("hidden"); showLogin(); }; }
   }
@@ -219,9 +222,17 @@ document.addEventListener("DOMContentLoaded", function () {
     $("btnApprove").disabled = true;
     const r = await api("pair/approve", body);
     $("pw2").value = "";
-    if (r.status !== 200) { msg($("confirmMsg"), "err", errText(r)); $("btnApprove").disabled = false; return; }
-    done("info", t("working")); follow();
+    if (r.status !== 200) {
+      const e = r.body && r.body.error;
+      // R-TV W-3: la password serve (non piu' recente): campo visibile e la si chiede
+      if (e === "reauth_required") { situationData.password_fresh = false; renderSituation(); }
+      // R-TV W-4: posti cambiati nel frattempo: elenco aggiornato dalla risposta del server
+      if (e === "replace_required" && r.body.devices) { situationData = Object.assign({}, situationData, r.body); renderSituation(); }
+      msg($("confirmMsg"), "err", errText(r)); $("btnApprove").disabled = false; return;
+    }
+    approved = true; done("info", t("working")); follow();
   });
+  $("btnDenyTv").addEventListener("click", () => $("btnDeny").click());
   $("btnDeny").addEventListener("click", async () => {
     const r = await api("pair/deny", { c: code });
     done(r.status === 200 ? "info" : "err", r.status === 200 ? t("denied") : errText(r));
@@ -235,7 +246,8 @@ document.addEventListener("DOMContentLoaded", function () {
     clearInterval(pollTimer);
     pollTimer = setInterval(async () => {
       const r = await api("pair/info", { c: code });
-      if (r.status === 404) { clearInterval(pollTimer); done("err", t("expired")); return; }
+      // R-TV W-4 (caso 22): approvata ma la TV non ha ritirato entro 2 minuti
+      if (r.status === 404) { clearInterval(pollTimer); done("err", t(approved ? "tvNoAnswer" : "expired")); return; }
       if (r.status !== 200 || !r.body) return;
       if (r.body.status === "accepted") {
         clearInterval(pollTimer);

@@ -46,5 +46,8 @@
     .dev input{width:auto;margin-top:.25rem}
     .dev small{display:block;color:var(--text2)}
     .who{font-weight:600;overflow-wrap:anywhere}
+    /* R-TV W-5: email e password sempre da sinistra a destra (anche in arabo) */
+    #email,#password,#pw2,#accWho,#asWho{direction:ltr}
+    [dir=rtl] #email,[dir=rtl] #password,[dir=rtl] #pw2{text-align:left}
     a{color:#e9a3cf}
     .turnstile-wrapper .cf-turnstile:not(:empty){margin-top:12px}
