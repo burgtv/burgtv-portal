@@ -93,6 +93,9 @@ export async function onRequest(ctx) {
   if (m && /^Mozilla\/5\.0 \(Linux; Android/.test(ua)) return R(`https://burgtv.com/legal/android/${m[1]}/`, 302);
   m = p.match(new RegExp(`^/legal/(${DOCS})(\\.html)?$`));
   if (m) return R(`https://burgtv.com/legal/${m[1]}/`, 301);
+  // telefono Android installato da Google Play (variante play dei testi legali, 03/12/2026)
+  m = p.match(/^\/(?:play\/android|legal\/android\/play)\/(terms|privacy)(\.html)?$/);
+  if (m) return R(`https://burgtv.com/legal/android/play/${m[1]}/`, 301);
   m = p.match(/^\/play\/(terms|privacy)(\.html)?$/);
   if (m) return R(`https://burgtv.com/legal/play/${m[1]}/`, 301);
   return ctx.next();

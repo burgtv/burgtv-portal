@@ -7,6 +7,8 @@
     { "source": "/legal/:doc(terms|privacy)(\\.html)?", "has": [{ "type": "header", "key": "user-agent", "value": "Mozilla/5\\.0 \\(Linux; Android.*" }], "destination": "https://burgtv.com/legal/android/:doc/", "statusCode": 302 },
     { "source": "/legal/:doc(terms|privacy|cookies|aup|dmca|good-faith|transparency|delete-account|faq).html", "destination": "https://burgtv.com/legal/:doc/", "statusCode": 301 },
     { "source": "/legal/:doc(terms|privacy|cookies|aup|dmca|good-faith|transparency|delete-account|faq)", "destination": "https://burgtv.com/legal/:doc/", "statusCode": 301 },
+    { "source": "/play/android/:doc(terms|privacy)(\\.html)?", "destination": "https://burgtv.com/legal/android/play/:doc/", "statusCode": 301 },
+    { "source": "/legal/android/play/:doc(terms|privacy)(\\.html)?", "destination": "https://burgtv.com/legal/android/play/:doc/", "statusCode": 301 },
     { "source": "/play/:doc(terms|privacy).html", "destination": "https://burgtv.com/legal/play/:doc/", "statusCode": 301 },
     { "source": "/play/:doc(terms|privacy)", "destination": "https://burgtv.com/legal/play/:doc/", "statusCode": 301 }
   ],
