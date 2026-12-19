@@ -10,11 +10,15 @@
     var sys = document.getElementById('panel-system');
     if (!nav || !sys) return;
     var a = document.createElement('a');
-    a.id = 'tab-email'; a.textContent = 'E-mail';
-    a.addEventListener('click', function () { showTab('email'); });
+    a.id = 'tab-email';
+    a.textContent = 'E-mail';
+    a.addEventListener('click', function () {
+        showTab('email');
+    });
     nav.insertAdjacentElement('afterend', a);
     var p = document.createElement('div');
-    p.id = 'panel-email'; p.style.display = 'none';
+    p.id = 'panel-email';
+    p.style.display = 'none';
     p.innerHTML =
         '<div class="sys-toolbar"><h2 style="margin:0" class="grow">E-mail</h2>' +
         '<span class="indicator"><span class="live-dot"></span><span id="em-agg">caricamento…</span></span>' +
@@ -31,7 +35,9 @@
         '<div class="sys-section"><h3>Ultimi errori</h3><div id="em-errori"></div></div>' +
         '<div class="sys-section"><h3>Limiti anti-spreco (e-mail chieste dagli utenti, al giorno)</h3><div id="em-tetti"></div></div>';
     sys.insertAdjacentElement('afterend', p);
-    p.querySelector('#em-ricarica').addEventListener('click', function () { emLoad(); });
+    p.querySelector('#em-ricarica').addEventListener('click', function () {
+        emLoad();
+    });
 
     var STATO = {
         attivo: ['green', 'Attivo: sta inviando'],
@@ -53,11 +59,19 @@
     };
     var TETTI = {
         password_dimenticata_giorno: '"Password dimenticata"', codice_recupero_giorno: 'Codice di recupero licenza',
-        accedi_dal_telefono_giorno: '"Accedi dal telefono"', avvisi_titolare_giorno: 'Avvisi di sicurezza al titolare della licenza'
+        nuova_tv_collegata_giorno: 'Avviso "Nuova TV collegata"', avvisi_titolare_giorno: 'Avvisi di sicurezza al titolare della licenza'
     };
-    function n(x) { return String(Math.round(Number(x || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }   // 3.000
+    function n(x) {   // 3.000
+        return String(Math.round(Number(x || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
     // ore svizzere come nel resto del pannello (zh() di index.html), qualunque sia il fuso del browser
-    function ora(iso) { try { return typeof zh === 'function' ? zh(iso) : new Date(iso).toLocaleString('it-CH', { timeZone: 'Europe/Zurich' }); } catch (e) { return ''; } }
+    function ora(iso) {
+        try {
+            return typeof zh === 'function' ? zh(iso) : new Date(iso).toLocaleString('it-CH', { timeZone: 'Europe/Zurich' });
+        } catch (e) {
+            return '';
+        }
+    }
     function barra(inviate, limite, pct, liv) {
         if (!limite) return '<div class="sub">' + n(inviate) + ' inviate (nessun limite)</div>';
         var w = Math.min(100, Math.max(0, Number(pct || 0)));
@@ -66,7 +80,9 @@
             ' (' + String(pct).replace('.', ',') + '%)</div>' +
             '<div class="sys-bar"><div style="width:' + w + '%;background:' + c + '"></div></div>';
     }
-    function piccolo(t) { return '<div class="sub" style="text-transform:uppercase;letter-spacing:1px;font-size:11px;margin-top:12px">' + t + '</div>'; }
+    function piccolo(t) {
+        return '<div class="sub" style="text-transform:uppercase;letter-spacing:1px;font-size:11px;margin-top:12px">' + t + '</div>';
+    }
     function scheda(s, attivo, quanti) {
         var st = STATO[s.stato] || ['', s.stato];
         var peggio = s.oggi_livello === 'rosso' || s.mese_livello === 'rosso' ? 'red' :
@@ -94,7 +110,9 @@
             else if (s.stato === 'errore') rossi.push(s.etichetta + ': in errore');
             else if (s.oggi_livello === 'giallo' || s.mese_livello === 'giallo') gialli.push(s.etichetta + ': oltre l\'80% del limite');
         });
-        var box = function (c, t) { return '<div class="sys-card ' + c + '" style="margin-bottom:16px"><div class="val" style="font-size:16px">' + t + '</div></div>'; };
+        var box = function (c, t) {
+            return '<div class="sys-card ' + c + '" style="margin-bottom:16px"><div class="val" style="font-size:16px">' + t + '</div></div>';
+        };
         var out = '';
         if (!d.attivo) out += box('red', esc(rossi.join(' · ') || 'Nessun servizio disponibile') + '. Le e-mail con codici e link NON partono; ' +
             'gli avvisi aspettano in coda. Per un cliente che aspetta: scheda del cliente, "Crea e copia link".');
@@ -103,7 +121,12 @@
         if (d.ses && d.ses.consigliato) out += box('yellow', 'È ora di passare ad Amazon SES: il piano gratuito di Resend sta per non bastare.');
         return out;
     }
-    function nome(d, k) { var s = (d.servizi || []).filter(function (x) { return x.nome === k; })[0]; return s ? s.etichetta : k; }
+    function nome(d, k) {
+        var s = (d.servizi || []).filter(function (x) {
+            return x.nome === k;
+        })[0];
+        return s ? s.etichetta : k;
+    }
     function coda(c) {
         if (!c) return '<p>Coda non disponibile.</p>';
         if (!c.in_coda) return '<p>Nessun avviso in coda.</p>';
@@ -141,18 +164,29 @@
     async function emLoad() {
         var err = document.getElementById('em-err');
         var r = await api('admin/email-stats', { session_token: session });
-        if (!r.ok) { err.textContent = (r.data && r.data.error) || 'Errore nel caricamento della scheda E-mail'; err.classList.add('show'); return; }
+        if (!r.ok) {
+            err.textContent = (r.data && r.data.error) || 'Errore nel caricamento della scheda E-mail';
+            err.classList.add('show');
+            return;
+        }
         err.classList.remove('show');
-        var d = r.data, sv = d.servizi || [];
+        var d = r.data;
+        var sv = d.servizi || [];
         document.getElementById('em-agg').textContent = 'aggiornato ' + new Date(d.aggiornato).toLocaleTimeString('it-CH', { timeZone: 'Europe/Zurich' });
         document.getElementById('em-avviso').innerHTML = avviso(d);
-        document.getElementById('em-servizi').innerHTML = sv.map(function (s) { return scheda(s, d.attivo, sv.length); }).join('') || '<p>Nessun servizio configurato.</p>';
+        document.getElementById('em-servizi').innerHTML = sv.map(function (s) {
+            return scheda(s, d.attivo, sv.length);
+        }).join('') || '<p>Nessun servizio configurato.</p>';
         document.getElementById('em-coda').innerHTML = coda(d.coda);
         document.getElementById('em-ses').innerHTML = ses(d.ses);
         document.getElementById('em-errori').innerHTML = errori(d.errori);
         document.getElementById('em-tetti').innerHTML = tetti(d.tetti);
         if (!timer) timer = setInterval(function () {
-            if (document.getElementById('panel-email').style.display === 'none') { clearInterval(timer); timer = null; return; }
+            if (document.getElementById('panel-email').style.display === 'none') {
+                clearInterval(timer);
+                timer = null;
+                return;
+            }
             if (!document.hidden && session) emLoad();
         }, 60000);
     }

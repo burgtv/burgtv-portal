@@ -1053,10 +1053,15 @@ function showPanel(){
 
 let sysRefreshTimer = null;
 let anRefreshTimer = null;   // 31/10: Analytics si aggiorna da sola ogni 5 minuti quando e' visibile
-function showTab(name) { if (!document.getElementById('panel-'+name)) name = 'dashboard';   // 17/12: scheda assente (email-tab.js non caricato)
+function showTab(name) {
+    // 17/12: scheda assente (email-tab.js non caricato): si apre la Dashboard
+    if (!document.getElementById('panel-'+name)) name = 'dashboard';
     ['dashboard','users','activate','admins','log','reports','analytics','security','system','email','sync','backup'].forEach(t=>{
-        const pn = document.getElementById('panel-'+t), tb = document.getElementById('tab-'+t); if (!pn || !tb) return;   // saltata, le altre funzionano
-        pn.style.display = (t===name) ? '' : 'none'; tb.classList.toggle('active', t===name);
+        const pn = document.getElementById('panel-'+t);
+        const tb = document.getElementById('tab-'+t);
+        if (!pn || !tb) return;   // saltata, le altre funzionano
+        pn.style.display = (t===name) ? '' : 'none';
+        tb.classList.toggle('active', t===name);
     });
     sessionStorage.setItem('admin_tab', name);
     // Stop the system auto-refresh whenever we leave that tab
@@ -1067,7 +1072,8 @@ function showTab(name) { if (!document.getElementById('panel-'+name)) name = 'da
     if (name==='admins') loadAdmins();
     if (name==='log') loadLog();
     if (name==='sync') syLoadLog();
-    if (name==='backup') brLoad(); else if (name==='email' && window.emLoad) emLoad();   // 17/12: scheda E-mail (email-tab.js)
+    if (name==='backup') brLoad();
+    else if (name==='email' && window.emLoad) emLoad();   // 17/12: scheda E-mail (email-tab.js)
     if (name==='reports') loadReports(0);
     if (name==='analytics') {
         loadAnalytics();
