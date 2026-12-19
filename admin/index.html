@@ -3052,7 +3052,7 @@ function brStima(s) {
     if (!reg) return { value: zh(s.data + 'T12:00:00Z', false), sub: `Tra circa ${s.giorni} giorni, se continua a crescere di ${brSize(s.crescita_byte_giorno)} al giorno (calcolo su ${s.giorni_di_dati} giorni di misure).` };
     const misure = `(calcolo su ${s.giorni_di_dati} giorni di misure)`;
     const sub = s.conservazione_da_controllare != null
-        ? `Tra circa ${s.giorni} giorni. Stima da controllare: il bucket non tiene ${s.notti_regime} notti come previsto (vedi Spazio a regime) ${misure}.`
+        ? `Tra circa ${s.giorni} giorni. Stima da controllare: il bucket non tiene 31 notti come previsto (vedi Spazio a regime) ${misure}.`
         : s.a_regime
         ? `Tra circa ${s.giorni} giorni. Le copie vecchie spariscono da sole: lo spazio cresce solo perche' cresce il database, circa ${brSize(s.crescita_byte_giorno)} al giorno ${misure}.`
         : `Tra circa ${s.giorni} giorni. Stima provvisoria: nel primo mese lo spazio sale di una notte intera al giorno; dopo, le copie vecchie spariranno da sole e lo spazio crescera' solo quanto cresce il database, circa ${brSize(s.crescita_byte_giorno)} al giorno ${misure}.`;
@@ -3061,15 +3061,21 @@ function brStima(s) {
 function brRegime(s) {
     if (!s || s.regime_byte == null) return '';
     // la regola di R2 sta in Cloudflare: se il bucket tiene da una settimana un numero di notti che non torna, lo si dice
-    const controlla = s.conservazione_da_controllare != null
-        ? ` Attenzione: da una settimana il bucket tiene ${s.conservazione_da_controllare} notti invece di ${s.notti_regime}. Se la regola di R2 e' cambiata, va cambiato anche questo calcolo (chiedi a Claude).` : '';
+    // mancano notti = backup non riusciti o regola piu' corta; notti in piu' = backup a mano o regola piu' lunga
+    const dc = s.conservazione_da_controllare;
+    const controlla = dc == null ? '' : ` Attenzione: da una settimana il bucket tiene ${dc} notti invece di 31: ` + (dc < 31
+        ? 'mancano notti (backup non riusciti o regola di R2 cambiata).'
+        : 'ci sono notti in piu\' (backup lanciati a mano o regola di R2 cambiata), per questo lo spazio usato oggi e\' piu\' alto di questa cifra.') + ' Se la regola di R2 e\' cambiata, va cambiato anche questo calcolo (chiedi a Claude).';
+    // spazio a regime piu' basso dello spazio usato: lo si spiega sempre
+    const sopra = dc == null && s.notti_conservate > s.notti_regime
+        ? ` Oggi lo spazio usato e' piu' alto, perche' il bucket tiene ${s.notti_conservate} notti: scende quando le notti in piu' spariscono da sole.` : '';
     const notte = `Una notte (3 file) pesa circa ${brSize(s.notte_byte)}.`;
     const mese = s.crescita_byte_giorno > 0 ? ` Cresce solo quanto cresce il database: circa ${brSize(s.crescita_byte_giorno * 30)} al mese.` : ' Il database non cresce: lo spazio resta cosi\'.';
     const sub = s.conservazione_da_controllare != null ? `Il bucket tiene ${s.notti_conservate} notti. ${notte}${mese}` : s.a_regime
         ? `Le copie restano ${s.notti_regime} notti e poi spariscono da sole: lo spazio non sale piu' come nel primo mese. ${notte}${mese}`
         : `Il primo mese si sta ancora riempiendo (${s.notti_conservate} notti su ${s.notti_regime}): poi lo spazio si ferma intorno a questa cifra. ${notte}${mese}`;
     const pct = s.regime_byte / 1e8;   // percentuale dei 10 GB
-    return sysCard({ label: `Spazio a regime (${s.notti_regime} notti)`, value: esc('circa ' + brSize(s.regime_byte)), sub: esc(sub + controlla),
+    return sysCard({ label: `Spazio a regime (${s.notti_regime} notti)`, value: esc('circa ' + brSize(s.regime_byte)), sub: esc(sub + sopra + controlla),
         status: pct >= 90 ? 'red' : (pct >= 70 || controlla) ? 'yellow' : 'green' });
 }
 function brRender(d) {
