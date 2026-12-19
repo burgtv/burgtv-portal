@@ -907,6 +907,7 @@
     </div>
 </div>
 
+<script src="email-tab.js"></script>
 <script>
 const API = 'https://api.burgtv.com';
 const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnc3BtcWZkdWFiZm1mc294cW9jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ1NTMyMDEsImV4cCI6MjA2MDEyOTIwMX0.1Xj4sa51Wi8U1Ebm4B3DE5JxCR3eTx2TQUxfV0TaA-I';
@@ -1045,17 +1046,17 @@ function showPanel(){
     // Restore last-viewed tab so a page reload doesn't bounce the admin back
     // to Dashboard. sessionStorage clears on logout, so a fresh login still
     // starts at Dashboard naturally.
-    const validTabs = ['dashboard','users','activate','admins','log','reports','analytics','security','system','sync','backup'];
+    const validTabs = ['dashboard','users','activate','admins','log','reports','analytics','security','system','email','sync','backup'];
     const saved = sessionStorage.getItem('admin_tab');
     showTab(validTabs.includes(saved) ? saved : 'dashboard');
 }
 
 let sysRefreshTimer = null;
 let anRefreshTimer = null;   // 31/10: Analytics si aggiorna da sola ogni 5 minuti quando e' visibile
-function showTab(name) {
-    ['dashboard','users','activate','admins','log','reports','analytics','security','system','sync','backup'].forEach(t=>{
-        document.getElementById('panel-'+t).style.display = (t===name) ? '' : 'none';
-        document.getElementById('tab-'+t).classList.toggle('active', t===name);
+function showTab(name) { if (!document.getElementById('panel-'+name)) name = 'dashboard';   // 17/12: scheda assente (email-tab.js non caricato)
+    ['dashboard','users','activate','admins','log','reports','analytics','security','system','email','sync','backup'].forEach(t=>{
+        const pn = document.getElementById('panel-'+t), tb = document.getElementById('tab-'+t); if (!pn || !tb) return;   // saltata, le altre funzionano
+        pn.style.display = (t===name) ? '' : 'none'; tb.classList.toggle('active', t===name);
     });
     sessionStorage.setItem('admin_tab', name);
     // Stop the system auto-refresh whenever we leave that tab
@@ -1066,7 +1067,7 @@ function showTab(name) {
     if (name==='admins') loadAdmins();
     if (name==='log') loadLog();
     if (name==='sync') syLoadLog();
-    if (name==='backup') brLoad();
+    if (name==='backup') brLoad(); else if (name==='email' && window.emLoad) emLoad();   // 17/12: scheda E-mail (email-tab.js)
     if (name==='reports') loadReports(0);
     if (name==='analytics') {
         loadAnalytics();
