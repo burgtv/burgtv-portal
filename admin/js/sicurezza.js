@@ -23,7 +23,7 @@ async function loadSecurity() {
     if (!r.ok) { st.innerHTML = erroreHtml(r.data.error, 'riprovaSicurezza'); return; }
     const c = r.data.cards || {}; secRiempiTipi(r.data.byType || []);
     const n = x => x ?? 'non si sa';
-    st.textContent = `Eventi nelle ultime 24 ore: ${n(c.events_24h)}, negli ultimi 7 giorni: ${n(c.events_7d)}. Gravi ancora da vedere: ${n(c.critical_pending)}.${c.non_verificati_aperti !== undefined ? ` Non verificati, a parte: ${c.non_verificati_aperti}.` : ''} Bloccati: ${pl(c.devices_banned ?? 0, 'dispositivo', 'dispositivi')}, ${pl(c.ips_banned ?? 0, 'rete', 'reti')}.`;
+    st.textContent = `${c.events_24h == null ? 'Non si sa quanti eventi' : pl(c.events_24h, 'evento', 'eventi')} nelle ultime 24 ore, ${n(c.events_7d)} negli ultimi 7 giorni. Gravi ancora da vedere: ${n(c.critical_pending)}.${c.non_verificati_aperti !== undefined ? ` Non verificati, a parte: ${c.non_verificati_aperti}.` : ''} Bloccati: ${pl(c.devices_banned ?? 0, 'dispositivo', 'dispositivi')}, ${pl(c.ips_banned ?? 0, 'rete', 'reti')}.`;
     secScelte(c);
 }
 let secConti = null;

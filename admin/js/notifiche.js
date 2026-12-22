@@ -5,6 +5,7 @@
 const NOT_ICONA = { grave: 'er', attenzione: 'av', info: 'info' };
 const NOT_TIPI = { segnalazione: 'Segnalazione nuova', pagamento: 'Pagamento non riuscito', acquisto: 'Acquisto nuovo', cancellazione: 'Account cancellato dal cliente', email: 'E-mail vicine al limite', backup: 'Backup mancato o vecchio', sicurezza: 'Evento di sicurezza grave', scadenza: 'Licenza in scadenza' };
 let notifiche = [], notErrore = null, notLocale = null, notFiltro = 'nuova', notTimer = null, notGiro = 0;
+let notParziale = false;   // true = elenco fresco, ma con qualche fonte che non ha risposto
 let notMancano = { tipi: [], ritardo: false, altre: 0, il: null };   // quello che il server NON e' riuscito a controllare
 function notificheNuove() { return notifiche.filter(n => n.stato === 'nuova').length; }
 function notificheAvvia() { clearInterval(notTimer); if (paginaOra !== 'oggi') notificheLeggi();   // Oggi le ha gia' chieste
@@ -14,7 +15,7 @@ const NOT_FONTI = { segnalazione: 'segnalazioni', pagamento: 'pagamenti non rius
 /** Controlli non riusciti, detti sopra l'elenco. '' = guardato tutto: solo allora si puo' scrivere "Niente da fare" */
 function notificheNonLette() {
     const { tipi, ritardo, altre, il } = notMancano, out = [];
-    if (notErrore) out.push(erroreHtml((notifiche.length ? 'Elenco non aggiornato. ' : '') + notErrore, 'riprovaNotifiche'));
+    if (notErrore) out.push(erroreHtml((notifiche.length && !notParziale ? 'Elenco non aggiornato. ' : '') + notErrore, 'riprovaNotifiche'));
     if (ritardo) out.push(erroreHtml(`Il controllo non è riuscito: questo elenco è di ${il ? quando(il) : 'prima, non si sa di quando'}.`, 'riprovaNotifiche'));
     if (tipi.length) out.push(erroreHtml(`Non controllato adesso: ${tipi.map(t => NOT_FONTI[t] || t).join(', ')}. Può esserci qualcosa da guardare che qui non si vede.`, 'riprovaNotifiche'));
     if (altre) out.push(nota('av', `${pl(altre, 'altra notifica aperta non sta', 'altre notifiche aperte non stanno')} in questo elenco: segna risolte quelle già viste.`));
@@ -27,8 +28,8 @@ async function notificheLeggi() {
     if (r.ok) { const d = r.data; notLocale = false; notErrore = null; notMancano = { tipi: d.non_controllati || [], ritardo: d.ritardo === true, altre: d.altre || 0, il: d.controllato_il }; notifiche = (d.voci || []).map(notificaDalServer); }
     else if (r.manca) {
         const l = await notificheLocali(); if (mio !== notGiro || !session) return;
-        notLocale = true; notErrore = l.errore; notMancano = { tipi: [], ritardo: false, altre: 0, il: null }; notifiche = l.voci;
-    } else notErrore = r.error;
+        notLocale = true; notErrore = l.errore; notParziale = true; notMancano = { tipi: [], ritardo: false, altre: 0, il: null }; notifiche = l.voci;
+    } else { notErrore = r.error; notParziale = false; }
     notificheDisegna();
 }
 /** Dove porta ogni tipo. Il server manda solo un riferimento, mai e-mail nel testo. */
