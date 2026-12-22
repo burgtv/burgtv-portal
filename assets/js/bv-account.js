@@ -31,13 +31,15 @@
   }
   function acquisto() {
     var box = $('bvaBuy'), lic = stato && stato.license, senza = !!stato && !lic && stato.error_code === 'no_license';
-    if (arrivo === 'pagato' && lic) arrivo = '';
+    if (lic) arrivo = '';
+    // payment_pending lo dice il server (Stripe): vale anche dopo una ricarica o da un altro dispositivo. null = Stripe non risponde.
+    var pagato = senza && (stato.payment_pending === true || (arrivo === 'pagato' && (stato.payment_pending == null || attese < 3)));
     box.textContent = ''; box.style.display = 'none';
     var riga = el('div', 'bva-msg'); riga.id = 'bvaBuyMsg'; riga.setAttribute('role', 'status'); riga.setAttribute('aria-live', 'polite');
     if (lic && lic.status === 'past_due') { box.appendChild(el('div', 'section-title', t.lateTitle)); riga.textContent = t.lateText; riga.classList.add('err'); box.appendChild(riga); box.style.display = 'block'; return; }
     if (!senza) return;
     box.style.display = 'block'; box.appendChild(el('div', 'section-title', t.buyTitle));
-    if (arrivo === 'pagato') {                             // l'avviso di Stripe puo' arrivare qualche secondo dopo il cliente
+    if (pagato) {                             // l'avviso di Stripe puo' arrivare qualche secondo dopo il cliente
       riga.textContent = attese < 10 ? t.activating : t.late; box.appendChild(riga);
       if (attese < 10) { attese++; setTimeout(function () { window.loadAccount(true); }, 3000); }
       return;                                              // mai il pulsante per pagare di nuovo
@@ -56,6 +58,7 @@
       chiama('/functions/v1/create-checkout-session', { email: s.email, session_token: s.session_token, plan: piano, source: 'account' }).then(function (r) {
         if (r.d.checkout_url && /^https:\/\//.test(r.d.checkout_url)) { location.href = r.d.checkout_url; return; }
         if (r.d.already_licensed) { window.loadAccount(); return; }
+        if (r.d.error_code === 'payment_received') { stato.payment_pending = true; attese = 0; riga.textContent = t.received; b.disabled = true; setTimeout(function () { window.loadAccount(true); }, 4000); return; }
         riga.textContent = r.d.error_code === 'subscription_alive' ? t.alive : t.later; riga.classList.add('err'); b.disabled = false;
         if (r.d.error_code === 'subscription_alive') $('subscriptionSection').style.display = 'block';
       }).catch(function () { riga.textContent = t.later; riga.classList.add('err'); b.disabled = false; });
@@ -63,11 +66,14 @@
   }
 
   // ---------- eliminazione
-  var ERR = { wrong_password: 'ePw', password_required: 'ePw', wrong_code: 'eCode', code_expired: 'eExpired', too_many_attempts: 'eMany', too_many_codes: 'eMany', email_not_sent: 'eMail', stripe_failed: 'eStripe', not_deleted: 'eNot', in_progress: 'eNot' };
-  var passo = 1, occupato = false;
+  var ERR = { wrong_password: 'ePw', password_required: 'ePw', wrong_code: 'eCode', code_expired: 'eExpired', too_many_attempts: 'eMany', too_many_codes: 'eMany', email_not_sent: 'eMail', stripe_failed: 'eStripe', not_deleted: 'eNot', in_progress: 'eUnknown', renewal_paused: 'ePaused', payment_pending: 'ePay', unknown: 'eUnknown' };
+  // il codice si legge nella posta: se intanto la pagina si ricarica (sul telefono succede) si riparte dal campo del codice
+  var CHIAVE = 'bv_elimina_fino', passo = 1, occupato = false;
+  function ricorda(minuti) { try { if (minuti) localStorage.setItem(CHIAVE, sessione().email + '|' + (Date.now() + minuti * 60000)); else localStorage.removeItem(CHIAVE); } catch (_) { /* memoria chiusa */ } }
+  try { var x = (localStorage.getItem(CHIAVE) || '').split('|'); if (x[0] === sessione().email && Number(x[1]) > Date.now()) passo = 2; else ricorda(0); } catch (_) { /* memoria chiusa */ }
   function campo(id, nome, tipo, completa) {
     var l = el('label', 'sy-label', nome), i = el('input'); l.htmlFor = id; i.id = id; i.type = tipo; i.autocomplete = completa; i.required = true;
-    if (completa === 'one-time-code') { i.inputMode = 'numeric'; i.maxLength = 6; i.dir = 'ltr'; }
+    if (completa === 'one-time-code') { i.inputMode = 'numeric'; i.dir = 'ltr';   /* niente maxLength: tagliava i codici incollati con uno spazio */ }
     return [l, i];
   }
   function elimina() {
@@ -80,7 +86,7 @@
     f.appendChild(c[0]); f.appendChild(c[1]);
     var m = el('div', 'bva-msg err'); m.id = 'bvaDelMsg'; m.setAttribute('role', 'alert'); f.appendChild(m);
     var b = el('button', 'btn ' + (passo === 1 ? 'btn-secondary' : 'btn-primary sy-danger-btn'), passo === 1 ? t.delSend : t.delGo); b.type = 'submit'; b.id = 'bvaDelBtn'; f.appendChild(b);
-    if (passo === 2) { var a = el('button', 'btn btn-secondary', t.delCancel); a.type = 'button'; a.addEventListener('click', function () { passo = 1; elimina(); }); f.appendChild(a); }
+    if (passo === 2) { [[t.delAgain, false], [t.delCancel, true]].forEach(function (y) { var a = el('button', 'btn btn-secondary', y[0]); a.type = 'button'; a.id = y[1] ? 'bvaDelNo' : 'bvaDelAgain'; a.addEventListener('click', function () { passo = 1; ricorda(0); elimina(); if (!y[1]) $('bvaPw').focus(); }); f.appendChild(a); }); }
     box.appendChild(f);
     f.addEventListener('submit', function (ev) {
       ev.preventDefault(); var v = c[1].value.trim(); if (!v) { c[1].focus(); return; }
@@ -88,20 +94,22 @@
       chiama(passo === 1 ? '/account/delete-request' : '/account/delete-confirm', passo === 1 ? { session_token: s.session_token, password: c[1].value, lang: lingua() } : { session_token: s.session_token, code: v }).then(function (r) {
         occupato = false; b.disabled = false;
         if (r.d.deleted === true) { finito(r.d); return; }
-        if (r.stato === 200 && r.d.code_sent === true) { passo = 2; elimina(); $('bvaCode').focus(); return; }
+        if (r.stato === 200 && r.d.code_sent === true) { passo = 2; ricorda(r.d.minutes || 15); elimina(); $('bvaCode').focus(); return; }
         if (r.stato === 401) { fuori(); location.href = 'login.html'; return; }
         var k = ERR[r.d.error_code] || (passo === 1 ? 'eMail' : 'eNot');
-        if (r.d.error_code === 'code_expired') { passo = 1; elimina(); $('bvaDelMsg').textContent = t[k]; } else { m.textContent = t[k]; c[1].select(); }
+        if (r.d.error_code === 'code_expired') { passo = 1; ricorda(0); elimina(); $('bvaDelMsg').textContent = t[k]; } else { m.textContent = t[k]; c[1].select(); }
       }).catch(function () { occupato = false; b.disabled = false; m.textContent = passo === 1 ? t.eMail : t.eNet; });
     });
   }
   function finito(d) {
-    fuori(); document.title = 'BurgTV';
+    ricorda(0); fuori(); document.title = 'BurgTV';
     var main = document.querySelector('.main'); main.textContent = '';
     var box = el('div', 'info-card'); box.id = 'bvaDone'; box.tabIndex = -1; box.setAttribute('role', 'status');
     box.appendChild(el('h1', 'page-title', t.delDone));
+    // niente mezze verita': "disdetto" solo se Stripe l'ha confermato, altrimenti si dice che lo si sta finendo
     if (d.subscription_canceled) box.appendChild(el('p', 'bva-testo', t.delDoneSub));
-    box.appendChild(el('p', 'bva-testo', d.receipt_sent ? t.delDoneMail : t.delDoneNoMail));
+    if (d.subscription_pending) box.appendChild(el('p', 'bva-testo', t.delDonePending));
+    else box.appendChild(el('p', 'bva-testo', d.receipt_sent ? t.delDoneMail : t.delDoneNoMail));
     var a = el('a', 'btn btn-primary', t.home); a.href = 'https://burgtv.com/'; box.appendChild(a); main.appendChild(box); box.focus();
   }
 
