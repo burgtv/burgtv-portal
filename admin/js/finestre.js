@@ -85,7 +85,7 @@ function azione({ titolo, testo = '', attenzione = '', succede = [], resta = [],
             for (const c of tutti) { const m = c.valida ? c.valida(v[c.nome], v) : null; if (m) return no(m, c.nome); }
             el('fatto').innerHTML = '';   // l'esito di un'azione di prima non deve sembrare quello di questa
             inCorso = true; d.dataset.occupata = '1'; okB.disabled = true; el('az-no').disabled = true; okB.textContent = 'Attendi…';
-            azioneAperta = [titolo, testo.split('\n')[0]].filter(Boolean).join(' '); let r; try { r = await fai(v); } catch (x) { r = { ok: false, data: { error: 'Errore del pannello: ' + x.message } }; }
+            azioneTitolo = titolo; azioneAperta = [titolo, testo.split('\n')[0]].filter(Boolean).join(' '); let r; try { r = await fai(v); } catch (x) { r = { ok: false, data: { error: 'Errore del pannello: ' + x.message } }; }
             inCorso = false; delete d.dataset.occupata;
             if (r && r.ok) { esito = r.data || {}; if (d.open) chiudiFinestra(d); else resolve(esito); return; }
             const testoE = (r && r.data && r.data.error) || 'Operazione non riuscita.';

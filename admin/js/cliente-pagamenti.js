@@ -18,7 +18,7 @@ async function pagamentoFinestra(chi, p = {}) {
         fai: async v => {
             v2 = v; const dati = { metodo: v.metodo, importo_cents: centesimi(v.importo), valuta: v.valuta, giorno: v.giorno }, questo = JSON.stringify(dati);
             const e = await api('admin/pagamento-salva', { session_token: session, target_email: chi, ...(nuovo ? {} : { id: p.id }), ...dati, ...(avvisato === questo ? { anche_uguale: true } : {}), totp_code: v.totp_code }, NON_FAI);
-            if (!e.ok && e.data.code === 'pagamento_uguale') { avvisato = questo; e.data.error += ' Se è davvero un altro pagamento premi di nuovo "Aggiungi", se no "Annulla".'; } else if (!e.ok && e.data.gia) avvisato = questo;
+            if (!e.ok && e.data.code === 'pagamento_uguale') { avvisato = questo; e.data.error += ' Se è davvero un altro pagamento premi di nuovo "Aggiungi", se no "Annulla".'; } else if (!e.ok && e.data.gia && e.data.fatta) avvisato = questo;   // se non si sa com'e' andata, all'avviso ci pensa il server
             return e;
         } });
     if (r) { numeriMemoria = {}; clienteFatto(chi, `Pagamento ${nuovo ? 'aggiunto' : 'corretto'}: ${soldi(centesimi(v2.importo), v2.valuta)}.`); }

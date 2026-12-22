@@ -12,15 +12,15 @@ const ESITO_IGNOTO = 'Il collegamento è caduto e non si sa se l\'azione è stat
 const FATTA_SENZA_DETTAGLI = 'L\'azione è stata fatta, ma il server nel frattempo è ripartito e non ha più i dettagli. Chiudi, controlla il risultato e non ripeterla.';
 const inVolo = new Map();     // partite, risposta non ancora arrivata: id -> { id, rotta, chiave, nome, chi, quando }
 const sospese = new Map();   // finestra ancora aperta: azione senza risposta; chi ripreme lo stesso pulsante riusa il numero
-let azioneAperta = '', chiarimento = null;   // che cosa si sta facendo (titolo della finestra); domanda al server gia' in corso
+let azioneAperta = '', azioneTitolo = '', chiarimento = null;   // che cosa si sta facendo: titolo con il soggetto (solo a schermo) e titolo solo, senza nomi; domanda al server gia' in corso
 // Le azioni senza esito restano anche se la sessione scade o la pagina si ricarica (terza revisione: si perdevano, e lo stesso pagamento si
-// poteva scrivere due volte). In sessionStorage, solo in questa scheda, senza dati dei clienti: numero, rotta, titolo e impronte.
+// poteva scrivere due volte). In sessionStorage, solo in questa scheda, senza dati dei clienti: numero, rotta, impronte e la prima frase del titolo, che e' fissa.
 const SOSPESE_MEMORIA = 'admin_sospese', SOSPESE_DURATA = 6 * 864e5;   // il server ricorda i numeri 7 giorni
 let incerte = azioniLeggi(), dopoAccesso = incerte.length > 0;   // finestra chiusa senza sapere com'e' andata: si chiede al server appena risponde, PRIMA di ogni altra azione
 function azioniLeggi() { try { const l = JSON.parse(sessionStorage.getItem(SOSPESE_MEMORIA)); return Array.isArray(l) ? l.filter(s => s && s.id && s.rotta) : []; } catch (_) { return []; } }
 function azioniSalva() {
     const l = [...inVolo.values(), ...sospese.values(), ...incerte];
-    try { if (l.length) sessionStorage.setItem(SOSPESE_MEMORIA, JSON.stringify(l.map(s => ({ ...s, nome: String(s.nome || '').replace(/\S+@\S+/g, 'un cliente') })))); else sessionStorage.removeItem(SOSPESE_MEMORIA); } catch (_) { /* memoria vietata: vale finche' la pagina resta aperta */ }
+    try { if (l.length) sessionStorage.setItem(SOSPESE_MEMORIA, JSON.stringify(l.map(({ id, rotta, chiave, chi, quando, titolo }) => ({ id, rotta, chiave, chi, quando, titolo, nome: titolo })))); else sessionStorage.removeItem(SOSPESE_MEMORIA); } catch (_) { /* memoria vietata: vale finche' la pagina resta aperta */ }
 }
 /** Impronta di un testo (53 bit): si confronta, non si rilegge */
 function improntaTesto(t) { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of String(t)) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
@@ -29,7 +29,7 @@ const chiSono = () => improntaTesto(String(myEmail || '').toLowerCase());
 /** Solo quelle di chi e' entrato adesso: il server risponde solo a chi le ha fatte */
 const incerteMie = () => session ? incerte.filter(s => s.chi === chiSono()) : [];
 function conRichiesta(rotta, corpo) { if (corpo.richiesta) return corpo; const s = sospese.get(impronta(rotta, corpo)); return { ...corpo, richiesta: s ? s.id : crypto.randomUUID() }; }
-function azioneParte(rotta, corpo) { const s = { id: corpo.richiesta, rotta, chiave: impronta(rotta, corpo), nome: azioneAperta, chi: chiSono(), quando: Date.now() }; inVolo.set(s.id, s); azioniSalva(); return s; }
+function azioneParte(rotta, corpo) { const s = { id: corpo.richiesta, rotta, chiave: impronta(rotta, corpo), nome: azioneAperta, titolo: azioneTitolo, chi: chiSono(), quando: Date.now() }; inVolo.set(s.id, s); azioniSalva(); return s; }
 /** Risposta vera del server: non c'e' piu' niente da chiedere. Sessione scaduta o troppe richieste (401, 429) non dicono com'e' andata la volta PRIMA */
 function azioneTornata(s, status) { inVolo.delete(s.id); if (status !== 401 && status !== 429) sospese.delete(s.chiave); azioniSalva(); }
 /** La finestra si e' chiusa, si e' cambiata pagina o si e' usciti: quel numero non si riusa piu' */
