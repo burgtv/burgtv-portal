@@ -66,6 +66,7 @@
         .turnstile-wrapper{display:flex;justify-content:center}
         .turnstile-wrapper .cf-turnstile:not(:empty){margin-bottom:14px}
         .form-input:focus-visible,.password-toggle:focus-visible,.btn-pay:focus-visible,.login-link a:focus-visible,.legal-note a:focus-visible{outline:2px solid #e06bb0;outline-offset:2px}
+        .pay-note{margin:10px 0;font-size:14px;line-height:1.5;color:var(--text);text-align:center}
         .legal-note{margin-top:10px;font-size:12px;line-height:1.5;color:var(--text-secondary);text-align:center}
         .legal-note a{color:var(--accent-light);text-decoration:underline;padding:4px 0}
         [dir=rtl] .form-label{left:auto;right:14px}[dir=rtl] .form-input:focus+.form-label,[dir=rtl] .form-input:not(:placeholder-shown)+.form-label{left:auto;right:10px}
@@ -168,12 +169,13 @@
             <div class="form-group"><input type="password" id="password" class="form-input" placeholder=" " required autocomplete="new-password" minlength="8"><label for="password" class="form-label" data-i18n="password">Password</label><button type="button" class="password-toggle" aria-label="Mostra o nascondi la password" data-i18n-attr="aria-label:showPwd" aria-pressed="false" data-ev="13"><svg id="eyeIcon1" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
             <div class="form-group"><input type="password" id="confirmPassword" class="form-input" placeholder=" " required autocomplete="new-password" minlength="8"><label for="confirmPassword" class="form-label" data-i18n="confirmPassword">Conferma Password</label><button type="button" class="password-toggle" aria-label="Mostra o nascondi la password" data-i18n-attr="aria-label:showPwd" aria-pressed="false" data-ev="14"><svg id="eyeIcon2" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
             <div class="turnstile-wrapper"><div class="cf-turnstile" data-sitekey="0x4AAAAAACI9QL47xbPexYyL"></div></div>
+            <p class="pay-note" id="payNote">7 giorni gratis, poi CHF 8.90 all'anno, addebitati sulla carta. Si rinnova da solo ogni anno finché non lo disdici dal tuo account. Se lo disdici entro i 7 giorni non paghi niente.</p>
             <button type="submit" class="btn-pay" id="payBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span id="btnText" data-i18n="payBtn">Continua al pagamento</span></button>
             <p class="legal-note" data-i18n-html="legalNote"></p>
         </form>
         <div class="secure-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-i18n="secure">Pagamento sicuro con Stripe</span></div>
         <div class="login-link"><span data-i18n="hasAccount">Hai già un account?</span> <a href="login.html" data-i18n="loginLink">Accedi</a></div>
     </div>
-    <script src="/assets/js/pagine/register.js?v=20261222-2"></script>
+    <script src="/assets/js/pagine/register.js?v=20261222-3"></script>
 </body>
 </html>
