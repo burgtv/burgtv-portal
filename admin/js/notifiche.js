@@ -34,11 +34,11 @@ async function notificheLeggi() {
 }
 /** Dove porta ogni tipo. Il server manda solo un riferimento, mai e-mail nel testo. */
 const NOT_VAI = { segnalazione: r => ['segnalazioni', { codice: r }], pagamento: r => r ? ['cliente', { email: r }] : ['clienti', { gruppo: 'ritardo' }], acquisto: r => r ? ['cliente', { email: r }] : ['acquisti', null], cancellazione: () => ['accessi', null],
-    email: () => ['server', null, 'sez-email'], backup: () => ['server', null, 'sez-backup'], sicurezza: (r, v) => ['sicurezza', r ? { evento: r } : /non_verificati/.test(v.chiave) ? { fonte: 'non_verificati' } : null], statistiche: () => ['numeri', null], contratto: r => ['contratto', r], scadenza: r => r ? ['cliente', { email: r }] : ['clienti', { gruppo: 'scadono' }] };
+    email: () => ['server', null, 'sez-email'], backup: () => ['server', null, 'sez-backup'], sicurezza: (r, v) => ['sicurezza', r ? { evento: r } : /non_verificati/.test(v.chiave) ? { fonte: 'non_verificati' } : null], statistiche: () => ['numeri', null], contratto: (r, v) => ['contratto', r || v.chiave], scadenza: r => r ? ['cliente', { email: r }] : ['clienti', { gruppo: 'scadono' }] };
 function notificaDalServer(v) { return { ...v, vai: (NOT_VAI[v.tipo] || (() => ['oggi']))(v.rif || null, v) }; }
-/** Segna viste o risolte. Subito a schermo, poi sul server; se il server dice di no lo si scrive. */
+/** Segna viste o risolte (un recesso no: si chiude solo quando rimborso o chiusura risultano davvero). Subito a schermo, poi sul server; se il server dice di no lo si scrive. */
 async function notificheSegna(chiavi, nuovo) {
-    const vecchie = new Map(); notifiche.forEach(n => { if (chiavi.includes(n.chiave) && n.stato !== nuovo) { vecchie.set(n.chiave, n.stato); n.stato = nuovo; } });
+    const vecchie = new Map(); notifiche.forEach(n => { if (nuovo === 'risolta' && n.tipo === 'contratto') return; if (chiavi.includes(n.chiave) && n.stato !== nuovo) { vecchie.set(n.chiave, n.stato); n.stato = nuovo; } });
     if (!vecchie.size) return;
     notificheDisegna();
     if (notLocale) { notLocaliSalva([...vecchie.keys()], nuovo); return; }
@@ -52,7 +52,7 @@ ACTIONS.notificheTutteViste = () => { const k = notifiche.filter(n => n.stato ==
 ACTIONS.filtroNotifiche = d => { notFiltro = d.f; notificheDisegna(); el('not-filtri').querySelector(`[data-f="${d.f}"]`).focus({ preventScroll: true }); };
 ACTIONS.riprovaNotifiche = () => notificheLeggi();
 function notificaHtml(n, conStato) {
-    const altro = n.stato === 'risolta' ? '' : `<button type="button" class="link" data-act="notificaStato" data-k="${esc(n.chiave)}" data-s="${n.stato === 'nuova' ? 'vista' : 'risolta'}">${n.stato === 'nuova' ? 'Segna come vista' : 'Segna risolta'}</button>`;
+    const altro = n.stato === 'risolta' ? '' : n.stato === 'vista' && n.tipo === 'contratto' ? '<small>Si chiude da sola quando il rimborso, o la chiusura, risulta fatto.</small>' : `<button type="button" class="link" data-act="notificaStato" data-k="${esc(n.chiave)}" data-s="${n.stato === 'nuova' ? 'vista' : 'risolta'}">${n.stato === 'nuova' ? 'Segna come vista' : 'Segna risolta'}</button>`;
     return `<li class="az"><span class="st-i ${n.gravita === 'grave' ? 'er-t' : n.gravita === 'attenzione' ? 'av-t' : 'ne-t'}">${ic(NOT_ICONA[n.gravita] || 'info')}</span><div class="corpo"><b>${esc(n.titolo)}</b>${n.stato === 'nuova' ? ' <span class="tag">nuova</span>' : ''}<small>${esc([n.testo, n.quando && quando(n.quando)].filter(Boolean).join(' · '))}</small>${conStato ? altro : ''}</div><button type="button" class="b s" data-act="apriNotifica" data-k="${esc(n.chiave)}">${{ segnalazione: 'Leggi', sicurezza: 'Controlla', backup: 'Dettagli', email: 'Dettagli', cancellazione: 'Registro', acquisto: 'Vedi', statistiche: 'Vedi i numeri', contratto: 'Dettagli' }[n.tipo] || 'Apri cliente'}</button></li>`;
 }
 const NOT_PESO = { grave: 0, attenzione: 1, info: 2 };

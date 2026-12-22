@@ -2,7 +2,7 @@
 let session = sessionStorage.getItem('admin_session'), myEmail = sessionStorage.getItem('admin_email'), pendingLogin = null;
 const SCHERMI = ['screen-login', 'screen-setup', 'screen-totp', 'screen-enroll', 'screen-panel'];
 function show(id) { SCHERMI.forEach(s => { el(s).hidden = s !== id; }); }
-function showLogin() { chiudiTutte(); clienteLascia(); show('screen-login'); maybeShowPasskeyRow(); titoloScheda(); }
+function showLogin() { azioniLasciate(); dopoAccesso = incerte.length > 0; chiudiTutte(); clienteLascia(); show('screen-login'); maybeShowPasskeyRow(); titoloScheda(); }
 function showTotp() { show('screen-totp'); el('totp-code').value = ''; el('totp-code').focus(); }
 /** Dentro: si torna alla pagina dell'indirizzo, altrimenti all'ultima aperta in questa scheda del browser */
 function showPanel() {
@@ -27,7 +27,7 @@ function dentro(data) {
     session = data.session_token; myEmail = data.email;
     sessionStorage.setItem('admin_session', session); sessionStorage.setItem('admin_email', myEmail);
     ['li-password', 'totp-code', 'setup-code'].forEach(id => { el(id).value = ''; }); el('setup-secret').textContent = ''; el('setup-qr').removeAttribute('src');
-    showPanel();
+    azioniLasciate(); showPanel(); if (incerteMie().length && !chiarimento) chiarisciIncerte();
 }
 async function doLogin(ev) {
     ev.preventDefault(); clearErr('login-err');

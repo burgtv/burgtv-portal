@@ -11,11 +11,16 @@ function pagamentiHtml(data) {
 }
 /** p: pagamento da correggere, oppure valori gia' pronti per uno nuovo (senza id) */
 async function pagamentoFinestra(chi, p = {}) {
-    let v2 = null; const nuovo = !p.id;
+    let v2 = null, avvisato = ''; const nuovo = !p.id;   // avvisato = il pagamento di cui si e' gia' detto "uguale c'e' gia'": ripremendo si scrive davvero
     const r = await azione({ titolo: nuovo ? 'Aggiungere un pagamento?' : 'Correggere il pagamento?', testo: chi, succede: ['L\'incasso cambia nella pagina Numeri'], resta: ['Piano, scadenza e dispositivi del cliente: per quelli c\'è "Cambia piano"'],
         campi: [{ nome: 'metodo', etichetta: 'Come ha pagato', opzioni: PAG_METODI, valore: p.metodo || 'twint' }, { nome: 'importo', etichetta: 'Quanto ha pagato', segnaposto: 'es. 24.90', valore: p.importo_cents ? (p.importo_cents / 100).toFixed(2) : '', valida: v => centesimi(v) >= 1 ? null : 'Scrivi un importo come 24.90' },
             { nome: 'valuta', etichetta: 'Valuta', opzioni: PAG_VALUTE, valore: p.valuta || 'CHF' }, { nome: 'giorno', etichetta: 'Quando', tipo: 'date', valore: giorno(p.quando || new Date()), valida: v => v && v <= giorno() ? null : 'Scegli un giorno già passato, o oggi' }], ok: nuovo ? 'Aggiungi' : 'Salva',
-        fai: v => { v2 = v; return api('admin/pagamento-salva', { session_token: session, target_email: chi, ...(nuovo ? {} : { id: p.id }), metodo: v.metodo, importo_cents: centesimi(v.importo), valuta: v.valuta, giorno: v.giorno, totp_code: v.totp_code }, NON_FAI); } });
+        fai: async v => {
+            v2 = v; const dati = { metodo: v.metodo, importo_cents: centesimi(v.importo), valuta: v.valuta, giorno: v.giorno }, questo = JSON.stringify(dati);
+            const e = await api('admin/pagamento-salva', { session_token: session, target_email: chi, ...(nuovo ? {} : { id: p.id }), ...dati, ...(avvisato === questo ? { anche_uguale: true } : {}), totp_code: v.totp_code }, NON_FAI);
+            if (!e.ok && e.data.code === 'pagamento_uguale') { avvisato = questo; e.data.error += ' Se è davvero un altro pagamento premi di nuovo "Aggiungi", se no "Annulla".'; } else if (!e.ok && e.data.gia) avvisato = questo;
+            return e;
+        } });
     if (r) { numeriMemoria = {}; clienteFatto(chi, `Pagamento ${nuovo ? 'aggiunto' : 'corretto'}: ${soldi(centesimi(v2.importo), v2.valuta)}.`); }
 }
 const pagamentoDi = id => ((currentUserDetail && currentUserDetail.pagamenti) || []).find(p => String(p.id) === String(id));

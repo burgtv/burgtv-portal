@@ -33,10 +33,10 @@ function fmtBytes(n) {
     return n < 1024 ? n + ' B' : n < 1024 ** 2 ? (n / 1024).toFixed(1) + ' KB' : n < 1024 ** 3 ? (n / 1024 ** 2).toFixed(1) + ' MB' : (n / 1024 ** 3).toFixed(1) + ' GB';
 }
 let fattoTimer = null;
-/** Esito di un'azione: messaggio in basso, letto anche dai lettori di schermo; resta 8 secondi. */
-function fatto(testo, tipo = 'ok') {
+/** Esito di un'azione: messaggio in basso, letto anche dai lettori di schermo; resta 8 secondi, se non si dice altro. */
+function fatto(testo, tipo = 'ok', resta = 8000) {
     clearTimeout(fattoTimer); el('fatto').innerHTML = nota(tipo, esc(testo));
-    fattoTimer = setTimeout(() => { el('fatto').innerHTML = ''; }, 8000);
+    fattoTimer = setTimeout(() => { el('fatto').innerHTML = ''; }, resta);
 }
 function err(id, msg) { const e = el(id); e.textContent = msg; e.classList.add('show'); }
 function clearErr(id) { el(id).classList.remove('show'); }
