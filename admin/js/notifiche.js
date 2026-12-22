@@ -6,7 +6,8 @@ const NOT_ICONA = { grave: 'er', attenzione: 'av', info: 'info' };
 const NOT_TIPI = { segnalazione: 'Segnalazione nuova', pagamento: 'Pagamento non riuscito', acquisto: 'Acquisto nuovo', cancellazione: 'Account cancellato dal cliente', email: 'E-mail vicine al limite', backup: 'Backup mancato o vecchio', sicurezza: 'Evento di sicurezza grave', scadenza: 'Licenza in scadenza' };
 let notifiche = [], notErrore = null, notLocale = null, notFiltro = 'nuova', notTimer = null, notGiro = 0;
 function notificheNuove() { return notifiche.filter(n => n.stato === 'nuova').length; }
-function notificheAvvia() { notificheFerma(); notificheLeggi(); notTimer = setInterval(() => { if (!document.hidden && session) notificheLeggi(); }, 120_000); }
+function notificheAvvia() { clearInterval(notTimer); if (paginaOra !== 'oggi') notificheLeggi();   // Oggi le ha gia' chieste
+    notTimer = setInterval(() => { if (!document.hidden && session) notificheLeggi(); }, 120_000); }
 function notificheFerma() { clearInterval(notTimer); notTimer = null; notGiro++; notifiche = []; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && session && notTimer) notificheLeggi(); });
 async function notificheLeggi() {

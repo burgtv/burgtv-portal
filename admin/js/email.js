@@ -11,7 +11,7 @@ function emailGiudizio(d) {
     if (s.some(x => x.mese_livello === 'giallo')) return { k: 'av', breve: 'Quasi al limite', frase: 'Quasi al limite del mese' };
     return { k: 'ok', breve: 'Funzionano', frase: 'Funzionano' };
 }
-function emDisegna(d) {
+function emDisegna(d, avvisi) {
     const g = emailGiudizio(d), c = d.coda, ses = d.ses, so = (ses && ses.soglia) || {}, t = Object.keys(d.tetti || {});
     const uso = (nome, n, lim, pct, azzera) => `<div><dt>${nome}</dt><dd>${fmtNum(n)}${lim ? ` su ${fmtNum(lim)}` : ', senza limite'}</dd>${lim ? barra(pct) : ''}<small>${azzera ? 'si azzera il ' + esc(dataOra(azzera)) : ''}</small></div>`;
     el('em-corpo').innerHTML = `<p>${stato(g.k, esc(g.frase))}</p><p class="m">Al limite, i codici e i link per la password non partono fino all'azzeramento; gli altri avvisi aspettano in coda. Per un cliente che aspetta: scheda del cliente, "Invia link per la password", crea il link e mandalo tu.</p>
@@ -22,12 +22,13 @@ function emDisegna(d) {
         ${s.riserva_codici ? `<p class="m">Le ultime ${fmtNum(s.riserva_codici)} e-mail del giorno sono riservate a codici e link.</p>` : ''}`).join('')}
         <details style="margin-top:10px"><summary>Ultimi errori, limiti contro lo spreco, Amazon SES</summary><h3>Ultimi errori</h3>${(d.errori || []).length ? `<table class="sc"><thead><tr><th scope="col">Quando</th><th scope="col">Cosa è successo</th><th scope="col">Servizio</th><th scope="col">Codice</th></tr></thead><tbody>${d.errori.map(e => `<tr><td class="num">${esc(quando(e.quando))}</td><td>${esc(EM_TIPO[e.tipo] || e.tipo)}</td><td data-l="Servizio">${esc(e.servizio)}</td><td data-l="Codice" class="cod">${esc([e.http, e.dettaglio].filter(Boolean).join(' '))}</td></tr>`).join('')}</tbody></table>` : '<p class="m">Nessun errore registrato.</p>'}
             <h3>Quante ne possono chiedere i clienti in un giorno, in tutto</h3>${t.length ? `<dl class="dati">${t.map(k => voceDato(esc(EM_TETTI[k] || k), fmtNum(d.tetti[k]))).join('')}</dl>` : '<p class="m">Non disponibile.</p>'}
+            <h3>Avvisi di sicurezza ai clienti, oggi</h3><p>${!avvisi ? 'Non disponibile.' : avvisi.disabled ? 'Spenti sul server.' : `${fmtNum(avvisi.tried)} mandati su ${fmtNum(avvisi.cap ?? 40)}, solo per eventi sospetti.${avvisi.capped ? ` Limite raggiunto: ${fmtNum(avvisi.capped)} non mandati, l'ultimo ${esc(quando(avvisi.last_capped_at))}. Se succede spesso serve il piano Resend a pagamento.` : ''}`}</p>
             <h3>Amazon SES</h3><p>${ses ? `${ses.consigliato ? 'Conviene passare.' : 'Non serve ancora: Resend gratuito basta.'} Giorni con ${fmtNum(so.giorno)} e-mail o più negli ultimi ${fmtNum(so.finestra)}: ${fmtNum(ses.giorni_sopra)} (soglia ${fmtNum(so.giorni)}). Questo mese: ${fmtNum(ses.mese)} (soglia ${fmtNum(so.mese)}).` : 'Non disponibile.'}</p></details>
         <p class="m">Il giorno di Resend finisce a mezzanotte UTC, cioè all'01:00 svizzera (alle 02:00 d'estate).</p>`;
 }
 ACTIONS.riprovaEmail = () => emLoad();
 async function emLoad(piano) {
     if (!piano) el('em-corpo').innerHTML = caricando(3);
-    const { ok, data } = await api('admin/email-stats', { session_token: session });
-    if (ok) emDisegna(data); else el('em-corpo').innerHTML = erroreHtml(data.error, 'riprovaEmail');
+    const [{ ok, data }, b] = await Promise.all([api('admin/email-stats', { session_token: session }), api('admin/premium-bans-list', { session_token: session })]);
+    if (ok) emDisegna(data, b.ok ? b.data.notices : null); else el('em-corpo').innerHTML = erroreHtml(data.error, 'riprovaEmail');
 }

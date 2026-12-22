@@ -1,7 +1,7 @@
 /* Pezzi comuni: riquadri, pulsanti, campi, tabelle, avvisi, finestre */
 .riq{background:var(--s1);border:1px solid var(--riga);border-radius:var(--r);padding:18px 20px;min-width:0}
 .riq>header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:12px}.riq>header h2{flex:1 1 auto;overflow-wrap:anywhere}
-.riq>p+*,.riq>.m+*{margin-top:12px}
+.riq>*+p,.riq>p+*,.riq>div>*+p,.riq>.filtri+*,.riq>div>p+dl{margin-top:12px}.riq>header+*{margin-top:0}
 .b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--bordo);background:transparent;cursor:pointer;font-weight:550;text-decoration:none;color:var(--t)}
 .b:hover{background:var(--s3)}.b.p{background:var(--marchio);border-color:var(--marchio);color:#fff}.b.p:hover{background:#a63f7e}
 .b.d{color:var(--er);border-color:#a65252}.b.d:hover{background:#3a1c1f}.b.dp{background:#c22f3a;border-color:#c22f3a;color:#fff}.b.dp:hover{background:#a92530}
@@ -29,7 +29,7 @@ label.c,.c{display:block;font-size:14px}label.c>input,label.c>select,label.c>tex
 .err{background:#341a1d;border-color:#844046;color:#ffc9c9}.ok{background:#10291f;border-color:#2a6a4e;color:#a8efcd}
 table{width:100%;border-collapse:collapse;font-size:14px}caption{text-align:left}
 th{font-weight:550;color:var(--m);text-align:left;font-size:13px;padding:8px 14px 8px 0;border-bottom:1px solid var(--bordo);vertical-align:bottom}
-td{padding:11px 14px 11px 0;border-bottom:1px solid var(--riga);vertical-align:top;overflow-wrap:anywhere}tr:last-child td{border-bottom:0}td.dx,th.dx{text-align:right;padding-right:2px}
+td{padding:11px 14px 11px 0;border-bottom:1px solid var(--riga);vertical-align:top;overflow-wrap:break-word}td.lu{overflow-wrap:anywhere;min-width:180px}tr:last-child td{border-bottom:0}td.dx,th.dx{text-align:right;padding-right:2px}
 .num,td.num{overflow-wrap:normal}
 th button{background:none;border:0;padding:4px 0;cursor:pointer;color:inherit;font-weight:inherit;display:inline-flex;gap:4px;align-items:center;text-align:left}th button:hover{color:var(--t)}th svg.i{width:14px;height:14px}
 tbody tr.cl:hover{background:var(--s2)}td .em{font-weight:550}

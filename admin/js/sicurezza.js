@@ -48,7 +48,7 @@ async function loadSecurityEvents() {
     const rows = data.rows || [], total = data.total ?? 0;
     if (!rows.length && total > 0 && secOffset > 0) { secOffset = 0; return loadSecurityEvents(); }   // pagina che non c'e' piu'
     secAperti = rows.filter(r => !r.resolved).map(r => Number(r.id)).filter(Boolean);
-    tb.innerHTML = rows.map(r => `<tr><td><div><b>${esc(secTipo(r.event_type))}</b>${SEC_DICHIARATI.has(r.event_type) ? ' ' + SEC_NV : ''}${r.resolved ? ' <span class="tag">visto</span>' : ''}</div></td><td>${secGrav(r.severity)}</td><td data-l="Cliente">${r.email ? esc(r.email) : '<span class="m">sconosciuto</span>'}</td>
+    tb.innerHTML = rows.map(r => `<tr><td><div><b>${esc(secTipo(r.event_type))}</b>${SEC_DICHIARATI.has(r.event_type) ? ' ' + SEC_NV : ''}${r.resolved ? ' <span class="tag">visto</span>' : ''}</div></td><td>${secGrav(r.severity)}</td><td data-l="Cliente" class="lu">${r.email ? esc(r.email) : '<span class="m">sconosciuto</span>'}</td>
         <td data-l="Da dove" class="cod"><div>${esc(truncate(r.device_id, 18))}<br>${esc(r.ip || '')}</div></td><td data-l="Quando" class="num">${esc(quando(r.created_at))}</td><td class="dx"><button type="button" class="b s" data-act="openSecEvent" data-id="${esc(r.id)}">Apri</button></td></tr>`).join('')
         || `<tr><td colspan="6">${vuoto('Niente da vedere', el('sec-unres').checked ? 'Nessun evento da vedere con questi filtri.' : 'Nessun evento con questi filtri.')}</td></tr>`;
     if (!total) return;

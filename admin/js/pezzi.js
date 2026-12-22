@@ -23,7 +23,7 @@ function vuoto(titolo, testo, sotto = '', icona = 'ok') { return `<div class="vu
 function voceDato(nome, valore, sotto = '') { return `<div><dt>${nome}</dt><dd>${valore}</dd>${sotto ? `<small>${sotto}</small>` : ''}</div>`; }
 function barra(pct) { const p = Math.min(100, Math.max(0, Number(pct) || 0)); return `<div class="barra${p >= 100 ? ' er' : p >= 80 ? ' av' : ''}" aria-hidden="true"><i style="width:${p}%"></i></div>`; }
 function pl(n, uno, tanti) { return `${n} ${Number(n) === 1 ? uno : tanti}`; }
-function fmtNum(n) { return (Number(n) || 0).toLocaleString('it-CH'); }
+function fmtNum(n) { return (Number(n) || 0).toLocaleString('it-CH', { useGrouping: 'always' }); }
 /** Centesimi in valuta: "CHF 24.90" */
 function soldi(cent, valuta = 'CHF') {
     return `${String(valuta || 'CHF').toUpperCase()} ${((Number(cent) || 0) / 100).toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

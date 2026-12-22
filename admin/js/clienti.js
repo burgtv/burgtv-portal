@@ -3,7 +3,7 @@ let searchTimer = null, usersPage = 0, usersPageSize = 25, usersSortBy = 'create
 /** Scelte rapide. "server": come si chiedono al server di oggi; senza, serve quello nuovo (filtro "gruppo", sullo stato di ADESSO). */
 const GRUPPI = [['tutti', 'Tutti', {}], ['pagata', 'Pagati', null], ['regalo', 'Regalati', { source: 'manuale_regalo' }], ['prova', 'In prova', { source: 'prova' }], ['ritardo', 'Pagamento in ritardo', { status: 'past_due' }],
     ['scadono', 'Scadono entro 30 giorni', { expiring: true }], ['nessuna', 'Senza Premium', null], ['bloccati', 'Bloccati', null]];
-const COLONNE = [['email', 'Cliente'], [null, 'Stato'], [null, 'Come lo ha'], ['expires_at', 'Scade o si rinnova'], ['devices', 'Dispositivi'], ['licenses', 'Licenze'], ['created_at', 'Registrato']];
+const COLONNE = [['email', 'Cliente'], [null, 'Stato'], [null, 'Come lo ha'], ['expires_at', 'Scade o si rinnova'], ['devices', 'Dispositivi'], ['licenses', 'Licenze attive'], ['created_at', 'Registrato']];
 CARICA.clienti = d => {
     if (d && d.gruppo) scegliGruppo(d.gruppo, false);
     usersScelte(); loadUsers(el('users-search').value, true);
@@ -60,10 +60,10 @@ async function loadUsers(q, keepPage = false) {
         tb.innerHTML = `<tr><td colspan="7">${vuoto(f ? 'Nessun cliente trovato' : 'Ancora nessun cliente', f ? 'Nessun cliente corrisponde alla ricerca e ai filtri.' : 'Il primo comparirà qui dopo la registrazione.', f ? '<button type="button" class="b" data-act="azzeraFiltri">Togli ricerca e filtri</button>' : '', 'cerca')}</td></tr>`;
         return;
     }
-    tb.innerHTML = rows.map(r => `<tr class="cl"><td><a class="em" href="#cliente" data-act="openUser" data-email="${esc(r.email)}">${esc(r.email)}</a>${r.has_account ? '' : ' <span class="tag" title="Ha una licenza ma non un account: cliente storico, si gestisce lo stesso">senza account</span>'}</td>
+    tb.innerHTML = rows.map(r => `<tr class="cl"><td class="lu"><a class="em" href="#cliente" data-act="openUser" data-email="${esc(r.email)}">${esc(r.email)}</a>${r.has_account ? '' : ' <span class="tag" title="Ha una licenza ma non un account: cliente storico, si gestisce lo stesso">senza account</span>'}</td>
         <td>${clienteStato(r)}</td><td data-l="Come lo ha"${r.source ? '' : ' class="vn"'}>${r.source ? esc(sourceIt(r.source)) : '<span class="m">nessuno</span>'}</td>
         <td data-l="Scade" class="num${r.expires_at ? '' : ' vn'}">${r.expires_at ? esc(dataIt(r.expires_at)) : r.plan ? '<span class="m">mai</span>' : ''}</td><td data-l="Dispositivi" class="num">${esc(r.devices)} di 5</td>
-        <td data-l="Licenze" class="num">${pl(r.licenses_active, 'attiva', 'attive')} su ${esc(r.licenses)}</td><td data-l="Registrato" class="num">${esc(dataIt(r.created_at)) || '<span class="m">non noto</span>'}</td></tr>`).join('');
+        <td data-l="Licenze" class="num">${esc(r.licenses_active)} su ${esc(r.licenses)}</td><td data-l="Registrato" class="num">${esc(dataIt(r.created_at)) || '<span class="m">non noto</span>'}</td></tr>`).join('');
     usersPagine(total);
 }
 function usersTesta() {

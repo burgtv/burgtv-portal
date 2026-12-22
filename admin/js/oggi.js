@@ -2,12 +2,12 @@
 // fonte non risponde lo dice nel suo riquadro e le altre si vedono lo stesso.
 let oggiGiro = 0;
 CARICA.oggi = () => oggiCarica();
-ACTIONS.aggiornaOggi = () => { numeriMemoria = {}; notificheLeggi(); oggiCarica(); };
+ACTIONS.aggiornaOggi = () => { numeriMemoria = {}; oggiCarica(); };
 ACTIONS.riprovaOggi = () => ACTIONS.aggiornaOggi();
 function oggiCarica() {
     const mio = ++oggiGiro, vivo = () => mio === oggiGiro && session;
     el('oggi-data').textContent = `${dataEstesa()}, ore ${oraIt()} (ora svizzera)`;
-    oggiGuardare(); oggiServizi(vivo); oggiNumeri(vivo); oggiClienti(vivo); oggiSegnalazioni(vivo);
+    oggiGuardare(); notificheLeggi(); oggiServizi(vivo); oggiNumeri(vivo); oggiClienti(vivo); oggiSegnalazioni(vivo);
 }
 /** Da guardare = notifiche nuove e viste non ancora risolte, le piu' gravi in alto; le uguali (es. 5 segnalazioni) in una riga sola */
 function oggiGuardare() {
@@ -20,7 +20,7 @@ function oggiGuardare() {
     const righe = [...gruppi.values()].sort((a, b) => NOT_PESO[a[0].gravita] - NOT_PESO[b[0].gravita]).map(g => {
         if (g.length === 1 || !TANTI[g[0].tipo]) return g.map(n => notificaHtml(n, false)).join('');
         const n = g[0], mancanti = n.tipo === 'segnalazione' && n.gravita === 'attenzione', [p, d] = DOVE[n.tipo];
-        return `<li class="az"><span class="st-i ${n.gravita === 'grave' ? 'er-t' : n.gravita === 'attenzione' ? 'av-t' : 'ne-t'}">${ic(NOT_ICONA[n.gravita])}</span><div class="corpo"><b>${g.length} ${TANTI[n.tipo]}${mancanti ? ', senza registro' : ''}</b><small>${mancanti ? 'Serve chiedere al cliente di rimandarle' : n.tipo === 'pagamento' ? 'Stripe ha provato a incassare e non ci è riuscito' : esc(n.quando ? 'L\'ultima: ' + quando(g.map(x => x.quando).sort().pop()) : n.testo)}</small></div><button type="button" class="b s" data-act="oggiVai" data-p="${p}" data-g="${d ? d.gruppo : ''}">Vedi tutte</button></li>`;
+        return `<li class="az"><span class="st-i ${n.gravita === 'grave' ? 'er-t' : n.gravita === 'attenzione' ? 'av-t' : 'ne-t'}">${ic(NOT_ICONA[n.gravita])}</span><div class="corpo"><b>${g.length} ${TANTI[n.tipo]}${mancanti ? ', senza registro' : ''}</b><small>${mancanti ? 'Serve chiedere al cliente di rimandarle' : n.tipo === 'pagamento' ? 'Stripe ha provato a incassare e non ci è riuscito' : esc(n.quando ? 'Più recente: ' + quando(g.map(x => x.quando).sort().pop()) : n.testo)}</small></div><button type="button" class="b s" data-act="oggiVai" data-p="${p}" data-g="${d ? d.gruppo : ''}">Vedi tutte</button></li>`;
     });
     box.innerHTML = (notErrore ? erroreHtml(notErrore, 'riprovaNotifiche') : '') + (righe.length ? `<ul class="voci">${righe.join('')}</ul>` : notErrore ? '' : vuoto('Niente da fare', 'Nessun problema aperto, nessun pagamento in ritardo, nessuna segnalazione da leggere.'));
 }
