@@ -74,6 +74,7 @@ function togglePassword(i,ic,btn){const inp=document.getElementById(i),icon=docu
 // Turnstile: caricato al primo uso del modulo (assets/js/bv-turnstile.js), token inviato a /register
 function showError(m,focusId){const box=document.getElementById('errorMessage');box.classList.add('show');document.getElementById('errorText').textContent=m;if(focusId){const f=document.getElementById(focusId);if(f){f.setAttribute('aria-invalid','true');f.focus()}}}
 function hideError(){document.getElementById('errorMessage').classList.remove('show');document.getElementById('errorText').textContent='';document.querySelectorAll('[aria-invalid]').forEach(e=>e.removeAttribute('aria-invalid'))}
+function addLink(href,testo){const a=document.createElement('a');a.href=href;a.textContent=testo;a.style.cssText='color:inherit;font-weight:600;margin-inline-start:6px';document.getElementById('errorText').append(' ',a)}
 function setLoading(l){const b=document.getElementById('payBtn'),t=document.getElementById('btnText');b.disabled=l;t.innerHTML=l?'<span class="spinner"></span>':translations[currentLang].payBtn}
 async function handleSubmit(e){
     e.preventDefault();
@@ -131,8 +132,9 @@ async function handleSubmit(e){
             } else if(regData.error && regData.error.includes('esiste già')){
                 showError(t.errors.emailExists || 'Un account con questa email esiste già');
                 // 22/12 (W4): chi si e' gia' registrato paga dalla pagina dell'account
-                const a = document.createElement('a'); a.href = 'login.html'; a.textContent = t.loginLink; a.style.cssText = 'color:inherit;font-weight:600;margin-inline-start:6px';
-                document.getElementById('errorText').append(' ', a);
+                addLink('login.html', t.loginLink);
+            } else if (regRes.status === 429 && window.BVAccountTesti) {
+                showError(BVAccountTesti.per(currentLang).eMany);
             } else {
                 throw new Error(regData.error || 'Registration failed');
             }
@@ -186,7 +188,11 @@ async function handleSubmit(e){
                 setLoading(false);
                 return;
             }
-            showError(d.error || t.errors.generic);
+            // 22/12: il server risponde in italiano; qui il motivo si dice nella lingua della pagina
+            const altri = window.BVAccountTesti ? BVAccountTesti.per(currentLang) : {};
+            const chiave = {payment_received:'received', subscription_alive:'alive', try_later:'later', too_many:'eMany'}[d.error_code] || (r.status===429 ? 'eMany' : r.status>=500 ? 'later' : '');
+            showError(altri[chiave] || t.errors.generic);
+            if (d.error_code === 'payment_received' || d.error_code === 'subscription_alive') addLink('account.html', altri.goAccount);
             setLoading(false);
             return;
         }
