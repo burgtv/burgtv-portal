@@ -36,12 +36,14 @@ async function udCancelSub() {
 ACTIONS.eliminaCliente = () => udCleanup();
 async function udCleanup() {
     const chi = clienteMostrato(); if (!chi) return;
-    const r = await azione({ titolo: 'Eliminare questo account?', testo: chi, succede: ['Si cancellano account, licenze, dispositivi e accessi', 'Non si può tornare indietro', 'Se c\'è un abbonamento Stripe attivo non si elimina niente: prima va annullato'],
+    if (SERVER_NUOVO === null) await numeriServer(30);   // il server nuovo cancella come il portale clienti: chiude anche Stripe e avvisa il cliente
+    const stripe = SERVER_NUOVO === true ? ['Se c\'è un abbonamento Stripe si chiude subito, senza rimborso', 'Il cliente riceve la ricevuta della cancellazione per e-mail'] : ['Se c\'è un abbonamento Stripe attivo non si elimina niente: prima va annullato'];
+    const r = await azione({ titolo: 'Eliminare questo account?', testo: chi, succede: ['Si cancellano account, licenze, dispositivi e accessi', 'Non si può tornare indietro', ...stripe],
         resta: ['Il registro delle azioni e i dati dei pagamenti in Stripe, per obbligo di legge'], campi: [{ nome: 'conferma', etichetta: 'Per confermare riscrivi l\'e-mail del cliente', segnaposto: chi, valida: v => v.toLowerCase() === chi.toLowerCase() ? null : 'Non è l\'e-mail di questo cliente' }], ok: 'Elimina per sempre', pericolo: true,
         fai: v => api('admin/cleanup-account', { session_token: session, target_email: chi, confirm_email: v.conferma, totp_code: v.totp_code }, NON_FAI) });
     if (!r) return;
     if (currentUserEmail === chi) vai('clienti', { storia: 'sostituisci' });
-    fatto(`Account ${chi} eliminato.`);
+    if (r.in_sospeso) avviso('Account eliminato. La chiusura dell\'abbonamento Stripe non è ancora riuscita: il server ci riprova da solo e avvisa se non ce la fa.', chi); else fatto(`Account ${chi} eliminato.${r.abbonamento_chiuso ? ' Abbonamento Stripe chiuso.' : ''}`);
 }
 ACTIONS.bloccaCliente = () => udBanAccount();
 async function udBanAccount() {

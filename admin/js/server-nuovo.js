@@ -1,7 +1,7 @@
 // Il pannello funziona con il server di oggi e con quello dopo il pacchetto admin-numeri-20261222. Qui si scopre quale dei due
 // risponde. Regola: un dato che il server non manda si dichiara mancante, mai zero.
 let numeriMemoria = {}, SERVER_NUOVO = null;   // null = non ancora chiesto, true / false
-const SERVE_SERVER = 'arriva con l\'aggiornamento del server';
+const SERVE_SERVER = 'solo dopo l\'aggiornamento del server';
 /** { ok, manca, data, error }: manca = il server di oggi non conosce la domanda */
 async function chiediNuovo(rotta, corpo = {}) {
     const { ok, status, data } = await api(rotta, { session_token: session, ...corpo });

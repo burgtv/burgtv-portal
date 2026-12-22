@@ -10,7 +10,7 @@ async function aaCarica() {
     const mio = ++aaGiro, box = el('aa-elenco'); aaScelte(null); box.innerHTML = caricando();
     const r = await chiediNuovo('admin/apple-acquisti', { gruppo: aaGruppo, page: aaPagina });
     if (mio !== aaGiro) return;
-    if (r.manca) { el('aa-scelte').innerHTML = ''; box.innerHTML = vuoto('Elenco non ancora disponibile', `L'elenco degli acquisti Apple ${SERVE_SERVER}. Intanto un singolo cliente si trova in Assistenza, con il codice che legge nell'app.`, '<a class="b" href="#assistenza" data-vai="assistenza">Vai ad Assistenza</a>', 'info'); return; }
+    if (r.manca) { el('aa-scelte').innerHTML = ''; box.innerHTML = vuoto('Elenco non ancora disponibile', `L'elenco degli acquisti Apple si vede ${SERVE_SERVER}. Intanto un singolo cliente si trova in Assistenza, con il codice che legge nell'app.`, '<a class="b" href="#assistenza" data-vai="assistenza">Vai ad Assistenza</a>', 'info'); return; }
     if (!r.ok) { box.innerHTML = erroreHtml(r.error, 'riprovaAcquisti'); return; }
     const d = r.data, tot = d.total, a = Math.min(tot, (aaPagina + 1) * d.page_size); aaScelte(d.conti);
     const st = x => x.bloccato ? stato('er', 'Bloccato') : x.gruppo === 'pagante' ? stato('ok', 'Paga') : x.gruppo === 'prova' ? stato('ok', 'In prova') : x.gruppo === 'regalo' ? stato('ok', 'Regalo') : stato('ne', x.rimborsato ? 'Rimborsato' : 'Finito');
