@@ -201,6 +201,7 @@
           .country-row{font-size:12px}
         }
     </style>
+    <link rel="stylesheet" href="css/pannello.css">
 </head>
 <body>
 
@@ -216,7 +217,7 @@
         <div id="li-bio-row" style="display:none;margin-bottom:14px">
             <input type="email" id="li-bio-email" placeholder="Email" autocomplete="email" style="margin-bottom:8px">
             <button type="button" id="li-bio-btn" onclick="loginWithPasskey()" style="background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;width:100%;margin-bottom:6px">
-                <span style="font-size:20px">🔒</span>
+                <span style="font-size:20px"><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
                 <span>Accedi con Face ID / Passkey</span>
             </button>
             <p style="text-align:center;color:var(--muted);font-size:12px;margin:0">oppure usa email + password</p>
@@ -288,9 +289,9 @@
             <a id="tab-dashboard" onclick="showTab('dashboard')">Dashboard</a>
             <a id="tab-users" onclick="showTab('users')">Utenti</a>
             <a id="tab-activate" onclick="showTab('activate')">Attivazione</a>
-            <a id="tab-analytics" onclick="showTab('analytics')">📊 Analytics</a>
-            <a id="tab-security" onclick="showTab('security')">🛡 Sicurezza</a>
-            <a id="tab-system" onclick="showTab('system')">🖥 Sistema</a>
+            <a id="tab-analytics" onclick="showTab('analytics')">Analytics</a>
+            <a id="tab-security" onclick="showTab('security')">Sicurezza</a>
+            <a id="tab-system" onclick="showTab('system')">Sistema</a>
             <a id="tab-admins" onclick="showTab('admins')">Admin</a>
             <a id="tab-sync" onclick="showTab('sync')">Sincronizzazione</a>
             <a id="tab-backup" onclick="showTab('backup')">Backup R2</a>
@@ -299,7 +300,7 @@
         </div>
         <div class="me">
             <span id="me-email"></span>
-            <button type="button" class="icon-btn" onclick="openChangePassword()" title="Impostazioni / cambia password" aria-label="Impostazioni">⚙</button>
+            <button type="button" class="icon-btn" onclick="openChangePassword()" title="Impostazioni / cambia password" aria-label="Impostazioni"><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
             <a onclick="doLogout()">Esci</a>
         </div>
     </div>
@@ -428,6 +429,7 @@
                     <tbody id="admins-tbody"></tbody>
                 </table>
             </div>
+            <div id="admins-falliti"></div>
         </div>
 
         <!-- Log -->
@@ -437,7 +439,7 @@
                 <h2 style="margin:0" class="grow">Sincronizzazione</h2>
                 <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="sySeatKey()" title="Il cliente ha cambiato iPhone o reinstallato l'app e la prova e' legata alla chiave vecchia">Registra chiave del posto</button>
             </div>
-            <p style="font-size:13px;margin-bottom:12px">Il server non ha la chiave dei gruppi: qui si vedono solo tipo di dispositivo, versione, giorni e diritto. Nomi e contenuti restano cifrati. Ogni ricerca e ogni azione chiede il codice 2FA e finisce nel registro.</p>
+            <p style="font-size:13px;margin-bottom:12px">Il server non ha la chiave dei gruppi: qui si vedono solo tipo di dispositivo, versione, giorni e diritto. Nomi e contenuti restano cifrati. Ogni ricerca e ogni azione chiede il codice 2FA e finisce nel registro. I giorni dei dispositivi e dei gruppi sono giorni UTC, perche' il server salva solo il numero del giorno: quello che succede fra mezzanotte e l'una (le due d'estate) risulta il giorno prima.</p>
             <p style="font-size:13px;margin-bottom:12px;color:var(--warn)"><strong>Con il solo codice supporto si guarda, non si agisce.</strong> Il codice e' corto (le TV e i telefoni Android hanno 32 bit: due dispositivi possono averlo uguale, e un codice iPhone puo' valere anche per un Android). Per revoca, ban o cancellazione cerca per email della licenza, transazione Apple o ID gruppo che il cliente ti conferma.</p>
             <form class="controls" onsubmit="return syLookup(event)" novalidate>
                 <select id="sy-by" style="width:auto;margin:0" aria-label="Cerca per">
@@ -498,7 +500,7 @@
         <!-- Segnalazioni dalle app (30/10/2026): registri anonimi, cancellati dopo 30 giorni -->
         <div id="panel-reports" style="display:none">
             <h2 style="margin-bottom:6px">Segnalazioni dalle app</h2>
-            <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Registri mandati dagli utenti con "Segnala un problema". Senza IP, account o dispositivo: si cerca con il codice che il cliente legge dall'app (es. R7K2-9QXM). Si cancellano da soli dopo 30 giorni.</p>
+            <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Registri mandati dagli utenti con "Segnala un problema". Senza IP, account o dispositivo: si cerca con il codice che il cliente legge dall'app (es. R7K2-9QXM, basta anche un pezzo). Orari in ora svizzera. Si cancellano da soli dopo 30 giorni.</p>
             <div class="err" id="rep-err"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
                 <input id="rep-q" placeholder="Codice o testo nella nota" style="flex:1;min-width:200px;margin:0">
@@ -516,29 +518,37 @@
             <div class="card" id="rep-detail" style="display:none;margin-top:16px;max-width:none;width:100%">
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
                     <h3 style="margin:0;font-size:15px" class="grow" id="rep-d-title"></h3>
-                    <button class="secondary small" id="rep-d-copy" style="width:auto;margin:0">Copia registro</button>
+                    <button class="secondary small" id="rep-d-copy" style="width:auto;margin:0">Copia tutto</button>
                     <button class="secondary small" id="rep-d-dl" style="width:auto;margin:0">Scarica .txt</button>
                     <button class="danger small" id="rep-d-del" style="width:auto;margin:0">Elimina</button>
                     <button class="secondary small" id="rep-d-close" style="width:auto;margin:0">Chiudi</button>
                 </div>
                 <div id="rep-d-meta" style="font-size:12px;color:var(--muted);margin-bottom:8px;white-space:pre-line"></div>
-                <div id="rep-d-warn" class="err"></div>
-                <pre id="rep-d-log" style="white-space:pre-wrap;word-break:break-word;font-size:11px;line-height:1.45;max-height:60vh;overflow:auto;background:rgba(0,0,0,.3);padding:10px;border-radius:8px;border:1px solid var(--border)"></pre>
+                <div id="rep-d-warn" class="err" role="alert"></div>
+                <div class="rep-barra">
+                    <input type="text" id="rep-d-cerca" placeholder="Cerca nel registro (Invio = successiva)" autocomplete="off">
+                    <button type="button" class="secondary small" id="rep-d-prec" aria-label="Riga precedente">‹</button>
+                    <button type="button" class="secondary small" id="rep-d-succ" aria-label="Riga successiva">›</button>
+                    <span id="rep-d-conta" role="status"></span>
+                    <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rep-d-errori" style="width:auto;margin:0"> solo righe con errori</label>
+                    <span id="rep-d-esito" role="status"></span>
+                </div>
+                <pre id="rep-d-log"></pre>
             </div>
         </div>
 
         <!-- Sicurezza (v1.2.0 Security Panel) -->
         <div id="panel-security" style="display:none">
             <div class="analytics-toolbar">
-                <h2 style="margin:0" class="grow">🛡 Sicurezza</h2>
+                <h2 style="margin:0" class="grow">Sicurezza</h2>
                 <select id="sec-period" class="period-select" onchange="loadSecurity()">
                     <option value="1">Ultime 24h</option>
                     <option value="7" selected>Ultimi 7 giorni</option>
                     <option value="30">Ultimi 30 giorni</option>
                     <option value="90">Ultimi 90 giorni</option>
                 </select>
-                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="loadSecurity()" title="Aggiorna">↻</button>
-                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="openBlacklist()" title="Vedi device/IP bannati">🚫 Blacklist</button>
+                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="loadSecurity()" title="Aggiorna">Aggiorna</button>
+                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="openBlacklist()" title="Vedi device/IP bannati">Blacklist</button>
                 <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="openPremiumBans()" title="Clienti e acquisti Apple bannati, collegamento TV, date">Premium e ban</button>
                 <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="openGiftIos()" title="Premium regalato a un iPhone o Apple TV, senza acquisto">Regali iOS</button>
                 <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="supportLookup()" title="Trova un dispositivo dal codice per il supporto che mostra l'app (TV, Android, iPhone, Apple TV)">Cerca codice supporto</button>
@@ -550,37 +560,24 @@
             <div class="cards-row" id="sec-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px">
                 <div class="card"><div style="font-size:11px;color:var(--muted)">Eventi 24h</div><div id="sec-c-24h" style="font-size:24px;font-weight:600">—</div></div>
                 <div class="card"><div style="font-size:11px;color:var(--muted)">Eventi 7gg</div><div id="sec-c-7d" style="font-size:24px;font-weight:600">—</div></div>
-                <div class="card"><div style="font-size:11px;color:var(--muted)">Critical pending</div><div id="sec-c-crit" style="font-size:24px;font-weight:600;color:#ef4444">—</div></div>
-                <div class="card"><div style="font-size:11px;color:var(--muted)">Device bannati</div><div id="sec-c-dban" style="font-size:24px;font-weight:600">—</div></div>
+                <div class="card" id="sec-c-crit-box" role="button" tabindex="0" data-act="criticiAperti" title="Mostra tutti gli eventi critici ancora aperti, anche vecchi"><div style="font-size:11px;color:var(--muted)">Critici aperti (da sempre, clic per vederli)</div><div id="sec-c-crit" style="font-size:24px;font-weight:600;color:#ef4444">—</div></div>
+                <div class="card"><div style="font-size:11px;color:var(--muted)">Dispositivi bannati</div><div id="sec-c-dban" style="font-size:24px;font-weight:600">—</div></div>
                 <div class="card"><div style="font-size:11px;color:var(--muted)">IP bannati</div><div id="sec-c-ipban" style="font-size:24px;font-weight:600">—</div></div>
             </div>
 
             <!-- Filtri tabella -->
             <div class="filter-bar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center">
-                <input id="sec-q" placeholder="Cerca device_id / email / IP" style="flex:1;min-width:220px;margin:0">
-                <select id="sec-fltype" onchange="loadSecurityEvents()" style="margin:0;width:auto">
-                    <option value="">Tutti i tipi</option>
-                    <option value="brute_login">brute_login</option>
-                    <option value="license_hammer">license_hammer</option>
-                    <option value="cloned_device">cloned_device</option>
-                    <option value="geo_anomaly">geo_anomaly</option>
-                    <option value="activate_burst">activate_burst</option>
-                    <option value="device_overlimit">device_overlimit</option>
-                    <option value="root">root</option>
-                    <option value="emulator">emulator</option>
-                    <option value="frida">frida</option>
-                    <option value="xposed">xposed</option>
-                    <option value="tampered_signature">tampered_signature</option>
+                <input id="sec-q" placeholder="Cerca dispositivo, email o IP" style="flex:1;min-width:220px;margin:0">
+                <select id="sec-fltype" onchange="secFiltra()" style="margin:0;width:auto"><option value="">Tutti i tipi</option></select>
+                <select id="sec-flsev" onchange="secFiltra()" style="margin:0;width:auto">
+                    <option value="">Tutte le gravità</option>
+                    <option value="critical">critica</option>
+                    <option value="high">alta</option>
+                    <option value="medium">media</option>
+                    <option value="low">bassa</option>
                 </select>
-                <select id="sec-flsev" onchange="loadSecurityEvents()" style="margin:0;width:auto">
-                    <option value="">Tutte severity</option>
-                    <option value="critical">critical</option>
-                    <option value="high">high</option>
-                    <option value="medium">medium</option>
-                    <option value="low">low</option>
-                </select>
-                <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin:0"><input type="checkbox" id="sec-unres" onchange="loadSecurityEvents()" style="width:auto;margin:0"> Solo non risolti</label>
-                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="loadSecurityEvents()">Filtra</button>
+                <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin:0"><input type="checkbox" id="sec-unres" onchange="secFiltra()" style="width:auto;margin:0"> Solo non risolti</label>
+                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="secFiltra()">Filtra</button>
                 <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="resolveSecurityBulk()" title="Se e' scelto un tipo: tutti gli eventi aperti di quel tipo. Altrimenti: gli eventi aperti mostrati in questa pagina.">Segna risolti</button>
             </div>
 
@@ -591,11 +588,11 @@
                         <tr>
                             <th>Quando</th>
                             <th>Tipo</th>
-                            <th>Severity</th>
-                            <th>Device</th>
+                            <th>Gravità</th>
+                            <th>Dispositivo</th>
                             <th>Email</th>
                             <th>IP</th>
-                            <th>Risolto</th>
+                            <th>Stato</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -608,25 +605,25 @@
         <!-- Sistema -->
         <div id="panel-system" style="display:none">
             <div class="sys-toolbar">
-                <h2 style="margin:0" class="grow">🖥 Sistema</h2>
+                <h2 style="margin:0" class="grow">Sistema</h2>
                 <span class="indicator"><span class="live-dot"></span><span id="sys-last-update">caricamento…</span></span>
-                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="loadSystemStats()" title="Aggiorna ora">↻ Aggiorna</button>
+                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="loadSystemStats()" title="Aggiorna ora">Aggiorna</button>
             </div>
             <div class="err" id="sys-err"></div>
             <div class="sys-section">
-                <h3>🖥 VPS (Netcup)</h3>
+                <h3>VPS (Netcup)</h3>
                 <div class="sys-grid" id="sys-vps-grid">
                     <div class="sys-card"><div class="lbl">Caricamento…<span class="dot"></span></div><div class="val">…</div></div>
                 </div>
             </div>
             <div class="sys-section">
-                <h3>🗄 PostgreSQL</h3>
+                <h3>PostgreSQL</h3>
                 <div class="sys-grid" id="sys-db-grid"></div>
                 <h3 style="margin-top:14px;font-size:13px">Tabelle più grandi</h3>
                 <div id="sys-db-tables"></div>
             </div>
             <div class="sys-section">
-                <h3>☁ Cloudflare (ultimi 24h)</h3>
+                <h3>Cloudflare (ultimi 24h)</h3>
                 <div class="sys-grid" id="sys-cf-grid"></div>
             </div>
         </div>
@@ -634,32 +631,32 @@
         <!-- Analytics -->
         <div id="panel-analytics" style="display:none">
             <div class="analytics-toolbar">
-                <h2 style="margin:0" class="grow">📊 Analytics</h2>
+                <h2 style="margin:0" class="grow">Analytics</h2>
                 <select id="an-period" class="period-select" onchange="loadAnalytics()">
                     <option value="7">Ultimi 7 giorni</option>
                     <option value="30" selected>Ultimi 30 giorni</option>
                     <option value="90">Ultimi 90 giorni</option>
                 </select>
-                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="refreshAnalytics()" title="Forza sync da Cloudflare + Stripe">↻ Aggiorna</button>
-                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="exportAnalyticsCSV()" title="Esporta dati periodo in CSV">📥 CSV</button>
+                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="refreshAnalytics()" title="Forza sync da Cloudflare + Stripe">Aggiorna</button>
+                <button type="button" class="secondary" style="width:auto;margin:0;padding:8px 14px;font-size:13px" onclick="exportAnalyticsCSV()" title="Esporta dati periodo in CSV">CSV</button>
             </div>
             <div id="an-status" style="font-size:12px;color:var(--muted);margin-bottom:12px"></div>
             <div class="err" id="an-err"></div>
 
             <!-- 1. TRAFFICO SITO -->
             <div class="analytics-section">
-                <h3><span class="ico">🌐</span> Traffico sito <span class="pill" id="an-traf-host">burgtv.com</span></h3>
+                <h3>Traffico sito <span class="pill" id="an-traf-host">burgtv.com</span></h3>
                 <div class="stats" id="an-traf-kpi">
                     <div class="stat"><div class="lbl">Richieste totali</div><div class="val">…</div></div>
                 </div>
                 <div class="chart-box"><canvas id="an-chart-traffic"></canvas></div>
                 <div class="two-col">
                     <div>
-                        <h3 style="margin-top:14px">🌍 Top paesi — richieste (bot incl.)</h3>
+                        <h3 style="margin-top:14px">Top paesi — richieste (bot incl.)</h3>
                         <div id="an-traf-countries"></div>
                     </div>
                     <div>
-                        <h3 style="margin-top:14px">🔗 Top sorgenti</h3>
+                        <h3 style="margin-top:14px">Top sorgenti</h3>
                         <div id="an-traf-referrers"></div>
                     </div>
                 </div>
@@ -667,32 +664,32 @@
 
             <!-- 2. DOWNLOAD APK -->
             <div class="analytics-section">
-                <h3><span class="ico">📥</span> Download APK <span class="pill">GitHub Releases (reali)</span></h3>
+                <h3>Download APK <span class="pill">GitHub Releases (reali)</span></h3>
                 <div class="stats" id="an-dl-kpi">
                     <div class="stat"><div class="lbl">Download totali</div><div class="val">…</div></div>
                 </div>
                 <div class="chart-box"><canvas id="an-chart-downloads"></canvas></div>
-                <h3 style="margin-top:14px">🌍 Top paesi — richieste check-update (bot incl.)</h3>
+                <h3 style="margin-top:14px">Top paesi — richieste check-update (bot incl.)</h3>
                 <div id="an-dl-countries"></div>
             </div>
 
             <!-- 3. VENDITE STRIPE -->
             <div class="analytics-section">
-                <h3><span class="ico">💰</span> Vendite (Apple + Stripe)</h3>
+                <h3>Vendite (Apple + Stripe)</h3>
                 <div class="stats" id="an-sales-kpi">
                     <div class="stat"><div class="lbl">MRR</div><div class="val">…</div></div>
                 </div>
                 <div class="chart-box" style="position:relative">
                     <canvas id="an-chart-sales"></canvas>
-                    <div id="an-chart-sales-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:13px;padding:20px">Nessun pagamento Stripe nel periodo. Le vendite Apple iOS (reali) sono nei riquadri qui sopra 🍎</div>
+                    <div id="an-chart-sales-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:13px;padding:20px">Nessun pagamento Stripe nel periodo. Le vendite Apple iOS (reali) sono nei riquadri qui sopra </div>
                 </div>
-                <h3 style="margin-top:14px">🌍 Paesi paganti</h3>
+                <h3 style="margin-top:14px">Paesi paganti</h3>
                 <div id="an-sales-countries"></div>
             </div>
 
             <!-- 4. FUNNEL -->
             <div class="analytics-section">
-                <h3><span class="ico">🎯</span> Funnel di conversione</h3>
+                <h3>Funnel di conversione</h3>
                 <div id="an-funnel"></div>
                 <div class="stats" id="an-extra" style="margin-top:16px"></div>
                 <div id="an-versions" style="margin-top:12px;font-size:13px"></div>
@@ -744,9 +741,9 @@
 
 <div class="modal-overlay" id="user-modal">
     <div class="modal">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-            <h2 id="ud-email" style="margin:0"></h2>
-            <button class="secondary small" onclick="closeUserModal()">✕</button>
+        <div class="modal-testa">
+            <h2 id="ud-email"></h2>
+            <button class="secondary small" onclick="closeUserModal()" aria-label="Chiudi la scheda">&#215;</button>
         </div>
         <div class="err" id="ud-err"></div>
         <div class="ok" id="ud-ok"></div>
@@ -763,6 +760,7 @@
         <h3 style="margin-top:16px">Storico</h3>
         <div id="ud-history" class="hist"></div>
 
+        <div id="ud-azioni">
         <h3 style="margin-top:16px">Azioni</h3>
         <div class="actions-grid">
             <button class="secondary" onclick="openResetLink()">Invia link per nuova password</button>
@@ -773,10 +771,11 @@
         </div>
         <details class="adv">
             <summary>Avanzate</summary>
-            <p style="margin:8px 0">Imposta una password scelta da te solo se il cliente non riceve le e-mail. La password passa per le tue mani: preferisci sempre il link.</p>
+            <p style="margin:8px 0">Imposta una password scelta da te solo se il cliente non riceve le e-mail. La password passa per le tue mani: preferisci sempre il link. Nell'avviso che riceve il cliente l'ora e' scritta in UTC.</p>
             <select id="ud-pw-lang" aria-label="Lingua dell'avviso" style="margin:0 0 8px"><option value="">Lingua dell'avviso &quot;password cambiata&quot;: quella del cliente (automatica)</option><option value="it">Italiano</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="tr">Türkçe</option><option value="nl">Nederlands</option><option value="pl">Polski</option><option value="ru">Русский</option><option value="ar">العربية</option></select>
             <button class="secondary small" onclick="udResetPassword()">Imposta password manualmente</button>
         </details>
+        </div>
     </div>
 </div>
 
@@ -792,6 +791,7 @@
         </ul>
         <label style="font-size:13px;color:var(--muted)">Lingua dell'e-mail</label>
         <select id="rl-lang">
+            <option value="">Quella del cliente (automatica)</option>
             <option value="it">Italiano</option><option value="en">English</option><option value="de">Deutsch</option>
             <option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option>
             <option value="tr">Türkçe</option><option value="nl">Nederlands</option><option value="pl">Polski</option>
@@ -881,7 +881,7 @@
     <div class="modal">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
             <h2 style="margin:0">Impostazioni admin</h2>
-            <button class="secondary small" onclick="closeChangePassword()" aria-label="Chiudi">✕</button>
+            <button class="secondary small" onclick="closeChangePassword()" aria-label="Chiudi">&#215;</button>
         </div>
 
         <h3 style="margin-top:14px">Face ID / Passkey</h3>
@@ -907,22 +907,17 @@
     </div>
 </div>
 
+<script src="js/orari.js"></script>
+<script src="js/base.js"></script>
+<script src="js/cliente.js"></script>
+<script src="js/cliente-azioni.js"></script>
+<script src="js/cliente-piano.js"></script>
+<script src="js/csv.js"></script>
+<script src="js/segnalazioni.js"></script>
+<script src="js/sicurezza.js"></script>
+<script src="js/telefono.js"></script>
 <script src="email-tab.js"></script>
 <script>
-const API = 'https://api.burgtv.com';
-const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnc3BtcWZkdWFiZm1mc294cW9jIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ1NTMyMDEsImV4cCI6MjA2MDEyOTIwMX0.1Xj4sa51Wi8U1Ebm4B3DE5JxCR3eTx2TQUxfV0TaA-I';
-
-// 29/10: TUTTO ciò che arriva dal server (email, nomi dispositivo, modelli, eventi) passa da esc()
-// prima di finire in innerHTML. I pulsanti usano data-act + data-* invece di JSON dentro onclick.
-function esc(v) { if (v === null || v === undefined) return ''; return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function escapeHtml(v) { return esc(v); }
-// 31/10: tutte le date del pannello in ora svizzera (prima UTC tagliato: un'ora indietro in inverno, due in estate)
-function zh(v, withTime = true) {
-    if (!v) return '';
-    const d = new Date(v); if (isNaN(d)) return String(v);
-    return d.toLocaleString('it-CH', withTime ? { timeZone: 'Europe/Zurich', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }
-                                             : { timeZone: 'Europe/Zurich', day: '2-digit', month: '2-digit', year: 'numeric' });
-}
 const STATUS_IT = { active: 'Attiva', past_due: 'In ritardo di pagamento', cancelled: 'Annullata', canceled: 'Annullata', expired: 'Scaduta', refunded: 'Rimborsata', trial_expired: 'Prova scaduta' };
 const PLAN_IT = { permanent: 'Permanente', lifetime: 'A vita', annual: 'Annuale', subscription: 'Abbonamento' };
 function sourceIt(src) {
@@ -933,13 +928,6 @@ function sourceIt(src) {
     const m = /^manuale_?(.*)$/.exec(src);
     return m ? ('Manuale' + (m[1] ? ' · ' + ({ regalo: 'regalo', twint: 'TWINT', contanti: 'contanti', bonifico: 'bonifico', prova: 'prova', altro: 'altro' }[m[1]] || m[1]) : ' (motivo non indicato)')) : src;
 }
-const ACTIONS = {};
-document.addEventListener('click', ev => {
-    const el = ev.target.closest('[data-act]');
-    if (!el || !ACTIONS[el.dataset.act]) return;
-    ev.preventDefault();
-    ACTIONS[el.dataset.act](el.dataset, el);
-});
 // 30/10: niente window.prompt per dati sensibili (codice 2FA, password): finestra dedicata. Restituisce una Promise.
 function askInput({ title, text, type = 'text', placeholder = '', inputmode = '', autocomplete = 'off', className = '', validate, error = '' }) {
     return new Promise(resolve => {
@@ -1004,32 +992,6 @@ function showEnrollCode(title, text, code) {
 let session = sessionStorage.getItem('admin_session');
 let myEmail = sessionStorage.getItem('admin_email');
 let pendingLogin = null;
-let currentUserEmail = null;
-let currentUserDetail = null;
-let renameDeviceId = null;
-
-// ===== fetch helper =====
-// 31/10: 401 = sessione scaduta (si esce). Un codice 2FA sbagliato ora e' 403 "step_up_failed": il pannello
-// NON esce piu', richiede il codice con l'errore sotto il campo e ripete la stessa operazione (max 3 volte).
-// Il cambio password ha i suoi campi e mostra l'errore li'.
-const STEP_UP_NO_RETRY = new Set(['admin/change-password']);
-async function api(path, body, _retry = 0) {
-    const r = await fetch(`${API}/${path}`, {
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':`Bearer ${ANON}`},
-        body: JSON.stringify(body || {})
-    });
-    const data = await r.json().catch(() => ({}));
-    if (r.status === 401 && path !== 'admin/login' && path !== 'admin/login-totp' && path !== 'admin/setup-totp') {
-        resetSession();
-        showLogin();
-    }
-    if (r.status === 403 && data && data.code === 'step_up_failed' && body && 'totp_code' in body && !STEP_UP_NO_RETRY.has(path) && _retry < 3) {
-        const t = await askTotp('ripetere l\'operazione', 'Codice 2FA non valido: riprova con le 6 cifre attuali dell\'app.');
-        if (t) return api(path, { ...body, totp_code: t }, _retry + 1);
-    }
-    return { ok: r.ok, status: r.status, data };
-}
 
 // ===== screen routing =====
 function show(id) {
@@ -1037,7 +999,7 @@ function show(id) {
         document.getElementById(s).style.display = (s===id) ? '' : 'none';
     });
 }
-function showLogin(){ show('screen-login'); maybeShowPasskeyRow(); }
+function showLogin(){ closeUserModal(); document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show')); if (window.closeModal) closeModal(); show('screen-login'); maybeShowPasskeyRow(); }
 function showSetup(){ show('screen-setup'); }
 function showTotp(){ show('screen-totp'); document.getElementById('totp-code').focus(); }
 function showPanel(){
@@ -1063,7 +1025,7 @@ function showTab(name) {
         pn.style.display = (t===name) ? '' : 'none';
         tb.classList.toggle('active', t===name);
     });
-    sessionStorage.setItem('admin_tab', name);
+    sessionStorage.setItem('admin_tab', name); menuTelefono(name);
     // Stop the system auto-refresh whenever we leave that tab
     if (sysRefreshTimer && name !== 'system') { clearInterval(sysRefreshTimer); sysRefreshTimer = null; }
     if (anRefreshTimer && name !== 'analytics') { clearInterval(anRefreshTimer); anRefreshTimer = null; }
@@ -1212,10 +1174,11 @@ async function doLogout() {
 }
 
 // ===== dashboard =====
+ACTIONS.riprovaDashboard = () => loadStats();
 async function loadStats() {
     document.getElementById('stats-grid').innerHTML = '<div class="stat">…</div>';
     const { ok, data } = await api('admin/stats', { session_token: session });
-    if (!ok) return;
+    if (!ok) { document.getElementById('stats-grid').innerHTML = erroreHtml(data.error, 'riprovaDashboard'); document.getElementById('licenses-breakdown').innerHTML = ''; return; }
     const u = data.users || {};
     document.getElementById('stats-grid').innerHTML = `
       <div class="stat"><div class="lbl">Utenti</div><div class="val">${u.n||0}</div><div class="sub">${u.with_pwd||0} con password</div></div>
@@ -1228,7 +1191,7 @@ async function loadStats() {
       <div class="stat"><div class="lbl">iPhone/iPad Premium</div><div class="val">${esc(a.premium_attivi ?? 0)}</div><div class="sub">${esc(a.vendite ?? 0)} vendite vere · ${esc(a.regali ?? 0)} regali · ${esc(a.sandbox ?? 0)} Sandbox · ${esc(a.rimborsate ?? 0)} rimborsate</div></div>
       <div class="stat"><div class="lbl">Prove iOS</div><div class="val">${esc(it.totale ?? '—')}</div><div class="sub">${esc(it.ultimi_30g ?? 0)} negli ultimi 30 giorni</div></div>
       <div class="stat"><div class="lbl">Telefoni Android</div><div class="val">${esc(an.dispositivi ?? '—')}</div><div class="sub">${esc(an.attivi_30g ?? 0)} attivi in 30 giorni · ${esc(an.regalo_attivo ?? 0)} con regalo</div></div>
-      <div class="stat"><div class="lbl">Da seguire</div><div class="val">${esc((due.in_ritardo ?? 0) + (due.scadono_30g ?? 0))}</div><div class="sub">${esc(due.in_ritardo ?? 0)} in ritardo di pagamento · ${esc(due.scadono_30g ?? 0)} scadono entro 30 giorni</div></div>
+      <div class="stat"><div class="lbl">Da seguire</div><div class="val">${esc(due.da_seguire ?? '—')}</div><div class="sub">${esc(due.in_ritardo ?? 0)} in ritardo di pagamento · ${esc(due.scadono_30g ?? 0)} scadono entro 30 giorni${due.in_ritardo && due.scadono_30g ? ' (chi e\' in tutti e due si conta una volta)' : ''}</div></div>
     `);
     const bySrc = data.licenses_by_source || [];
     document.getElementById('licenses-breakdown').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Stato</th><th>Fonte</th><th>Licenze TV</th></tr></thead><tbody>${
@@ -1260,9 +1223,11 @@ function searchUsers() {
 function clearUserFilters() {
     document.getElementById('users-plan-filter').value = '';
     document.getElementById('users-status-filter').value = '';
+    document.getElementById('users-source-filter').value = ''; document.getElementById('users-expiring').checked = false;
     document.getElementById('users-search').value = '';
     loadUsers('');
 }
+ACTIONS.riprovaUtenti = () => loadUsers(document.getElementById('users-search').value, true);
 let usersReq = 0;   // 31/10: solo l'ultima ricerca aggiorna la tabella (prima risposte in ordine sbagliato)
 function usersFilters() {
     return {
@@ -1277,7 +1242,8 @@ async function loadUsers(q, keepPage=false) {
     const my = ++usersReq;
     document.getElementById('users-tbody').innerHTML = '<tr><td colspan="7">…</td></tr>';
     const { ok, data } = await api('admin/users-list', { session_token: session, search: q, page: usersPage, page_size: usersPageSize, ...usersFilters(), sort_by: usersSortBy, sort_dir: usersSortDir });
-    if (!ok || my !== usersReq) return;
+    if (my !== usersReq) return;
+    if (!ok) { document.getElementById('users-tbody').innerHTML = erroreHtml(data.error, 'riprovaUtenti', 7); document.getElementById('users-count').textContent = ''; document.getElementById('users-pagination').innerHTML = ''; return; }
     document.getElementById('users-count').textContent = `${data.total} clienti`;
     renderUsersSortArrows();
     if (!data.rows || data.rows.length === 0) {
@@ -1324,263 +1290,6 @@ function renderUsersPagination(total){
         <button class="secondary small" ${cur>=totalPages?'disabled':''} onclick="gotoUsersPage(${usersPage+1})">Succ →</button>`;
 }
 
-// ===== user detail =====
-ACTIONS.openUser = d => openUser(d.email);
-ACTIONS.renameDevice = d => openRn(d.id, d.name);
-ACTIONS.removeDevice = d => udRemoveDevice(d.id, d.name);
-async function openUser(email) {
-    currentUserEmail = email;
-    document.getElementById('ud-email').textContent = email;
-    document.getElementById('ud-info').innerHTML = '<p>…</p>';
-    document.getElementById('ud-licenses').innerHTML = '';
-    document.getElementById('ud-devices').innerHTML = '';
-    clearErr('ud-err'); document.getElementById('ud-ok').classList.remove('show');
-    document.getElementById('user-modal').classList.add('show');
-    const { ok, data } = await api('admin/user-detail', { session_token: session, email });
-    if (!ok) { err('ud-err', data.error || 'Errore'); return; }
-    currentUserDetail = data;
-    const u = data.user || {};
-    document.getElementById('ud-info').innerHTML = `
-      <div class="row"><div class="k">ID</div><div>${esc(u.id || '-')}</div></div>
-      <div class="row"><div class="k">Password</div><div>${u.has_password ? 'impostata' : 'non impostata (usa "Invia link per nuova password")'}</div></div>
-      <div class="row"><div class="k">Creato</div><div>${esc((u.created_at||'').slice(0,19).replace('T',' '))}</div></div>
-    `;
-    document.getElementById('ud-licenses').innerHTML = (data.licenses||[]).map(l=>{
-      const s = l.stripe;
-      let stripeBlock = '';
-      if (s) {
-          const amt = (s.amount!=null && s.currency) ? esc(`${Number(s.amount).toFixed(2)} ${String(s.currency).toUpperCase()}/${s.interval||'?'}`) : '';
-          const renewal = s.current_period_end ? new Date(s.current_period_end).toLocaleDateString('it-IT') : '—';
-          const cancelTag = s.cancel_at_period_end ? '<span class="tag warn">Si cancella a fine periodo</span>' : '';
-          const dashLink = s.customer_dashboard_url && /^https:\/\/dashboard\.stripe\.com\//.test(s.customer_dashboard_url) ? `<a href="${esc(s.customer_dashboard_url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">Apri in Stripe</a>` : '';
-          stripeBlock = `<div style="margin-top:4px;padding:8px 10px;background:var(--bg3);border-radius:6px;font-size:12px;color:var(--muted);line-height:1.6">
-              <strong style="color:var(--text)">Stripe</strong> · ${amt} · prossimo rinnovo ${esc(renewal)} · status <code>${esc(s.status)}</code> ${cancelTag} ${dashLink?' · '+dashLink:''}
-          </div>`;
-      } else if (l.stripe_subscription_id) {
-          stripeBlock = '<div style="margin-top:4px;font-size:11px;color:var(--muted)">Sub Stripe presente ma non leggibile (chiave o sub non valida)</div>';
-      }
-      return `<div class="row">
-        <div class="k">${esc(l.license_type)}</div>
-        <div>
-            <span class="tag ${l.status==='active'?'success':'err'}">${esc(l.status)}</span> · attivata ${esc((l.activated_at||'').slice(0,10))} ${l.expires_at?'· scade '+esc(String(l.expires_at).slice(0,10)):''}
-            ${stripeBlock}
-        </div>
-      </div>`;
-    }).join('') || '<p>Nessuna licenza</p>';
-    document.getElementById('ud-devices').innerHTML = (data.devices||[]).map(d=>`
-      <div class="device">
-        <div class="info"><div class="name">${esc(d.device_name||'')} <span style="color:var(--muted);font-weight:400">#${esc((d.device_id||'').slice(-6))}</span></div><div class="code">${esc(d.device_code||'')} · ${esc(d.device_model||'')} · ${esc((d.last_active||'').slice(0,10))}</div></div>
-        <div class="actions">
-          <button class="secondary small" data-act="renameDevice" data-id="${esc(d.device_id)}" data-name="${esc(d.device_name||'')}">Rinomina</button>
-          ${/^(t1-|m1-)/.test(d.device_id||'') ? '' : `<button class="secondary small" data-act="grantTv" data-id="${esc(d.device_id)}" title="La TV aggiornata prende questo posto senza email e password (24 ore, una volta)">Consenti TV aggiornata</button>`}
-          <button class="danger small" data-act="removeDevice" data-id="${esc(d.device_id)}" data-name="${esc(d.device_name||'')}">Rimuovi</button>
-        </div>
-      </div>
-    `).join('') || '<p>Nessun dispositivo</p>';
-    const fmt = v => v ? esc(String(v).slice(0,16).replace('T',' ')) : '—';
-    const links = (data.reset_links||[]).map(r => {
-        const st = r.used_at ? `usato ${fmt(r.used_at)}` : r.invalidated_at ? 'annullato' : (new Date(r.expires_at) < new Date() ? 'scaduto' : `valido fino ${fmt(r.expires_at)}`);
-        return `<div>Link password ${fmt(r.created_at)} · ${r.initiated_by==='admin' ? 'da '+esc(r.admin_email||'admin') : 'chiesto dal cliente'} · ${esc(st)} · ${r.email_status==='copied' ? 'copiato dal pannello (senza e-mail)' : 'e-mail '+esc(r.email_status||'?')}</div>`;
-    }).join('');
-    const plans = (data.plan_changes||[]).map(c => `<div>Piano ${fmt(c.created_at)}: ${esc(c.from_type)} -> ${esc(c.to_type)}${c.to_expires_at?' (scade '+fmt(c.to_expires_at).slice(0,10)+')':''} · ${esc(c.admin_email||'')} · "${esc(c.reason)}"${c.payment_note?' · pagamento: '+esc(c.payment_note):''}${c.stripe_action && c.stripe_action!=='none'?' · Stripe '+esc(c.stripe_action)+': '+esc(c.stripe_result||''):''}</div>`).join('');
-    document.getElementById('ud-history').innerHTML = (plans + links) || 'Nessun cambio piano o link password registrato.';
-    udShowBan(email);
-}
-// 04/11: il cliente e' bannato? (riga nella scheda e pulsante Ban/Sblocca)
-async function udShowBan(email) {
-    const { ok, data } = await api('admin/premium-bans-list', { session_token: session });
-    if (!ok || currentUserEmail !== email) return;
-    const b = (data.accounts || []).find(a => a.email === String(email).toLowerCase() && !a.scaduto);
-    const btn = document.getElementById('ud-ban-btn');
-    btn.textContent = b ? 'Sblocca cliente' : 'Ban cliente (niente Premium)';
-    btn.className = b ? 'secondary' : 'danger';
-    btn.onclick = b ? () => unbanAccount(email, () => openUser(email)) : udBanAccount;
-    const old = document.getElementById('ud-ban-row'); if (old) old.remove();
-    if (b) document.getElementById('ud-info').insertAdjacentHTML('afterbegin', `<div class="row" id="ud-ban-row"><div class="k">Premium</div><div><span class="tag err">Bannato</span> dal ${esc(fmtDateTime(b.banned_at))} da ${esc(b.banned_by || '')} · motivo: "${esc(b.reason || '')}"${b.expires_at ? ' · fino al ' + esc(fmtDateTime(b.expires_at)) : ''}</div></div>`);
-}
-function closeUserModal(){ document.getElementById('user-modal').classList.remove('show'); }
-
-async function udRemoveDevice(deviceId, name) {
-    if (!await askConfirm({ title: 'Rimuovi dispositivo', text: `Rimuovere "${name}" dall'account di ${currentUserEmail}?`, ok: 'Rimuovi', danger: true })) return;
-    const { ok, data } = await api('admin/remove-device', { session_token: session, target_email: currentUserEmail, device_id: deviceId });
-    if (!ok) { err('ud-err', data.error || 'Errore'); return; }
-    openUser(currentUserEmail);
-}
-async function udResetPassword() {
-    if (!await askConfirm({ title: 'Imposta password a mano', text: 'Sconsigliato: con "Invia link per nuova password" il cliente sceglie la password da solo e tu non la vedi mai. Continuare comunque?', ok: 'Continua comunque', danger: true })) return;
-    const pwd = await askInput({ title: 'Nuova password', text: `Per ${currentUserEmail} (almeno 8 caratteri)`, type: 'password', autocomplete: 'new-password',
-        validate: v => v.length >= 8 ? null : 'Almeno 8 caratteri' });
-    if (!pwd) return;
-    const totp = await askTotp('scegliere la password di ' + currentUserEmail); if (!totp) return;
-    const { ok, data } = await api('admin/password-reset', { session_token: session, target_email: currentUserEmail, new_password: pwd, totp_code: totp, ...(document.getElementById('ud-pw-lang').value ? { lang: document.getElementById('ud-pw-lang').value } : {}) });
-    if (!ok) { err('ud-err', data.error || 'Errore'); return; }
-    const o = document.getElementById('ud-ok'); o.textContent = 'Password aggiornata e sessioni del cliente chiuse. Comunicagliela a voce o per telefono, non per e-mail.'; o.classList.add('show');
-}
-
-// ===== A) link per nuova password =====
-function openResetLink() {
-    clearCopiedLink();
-    document.getElementById('rl-email').textContent = currentUserEmail;
-    clearErr('rl-err'); document.getElementById('rl-ok').classList.remove('show');
-    document.getElementById('rl-btn').disabled = false;
-    document.getElementById('rl-modal').classList.add('show');
-}
-function clearCopiedLink() {
-    // il link si vede una sola volta: tolto dal campo e dalla pagina alla chiusura/riapertura
-    document.getElementById('rl-link').value = '';
-    document.getElementById('rl-copybox').style.display = 'none';
-    document.getElementById('rl-cbtn2').style.display = 'none';
-    document.getElementById('rl-cok').classList.remove('show');
-    ['rl-reason','rl-totp'].forEach(id => document.getElementById(id).value = '');
-    clearErr('rl-cerr');
-    document.getElementById('rl-cbtn').disabled = false;
-}
-function closeResetLink(){ clearCopiedLink(); document.getElementById('rl-modal').classList.remove('show'); openUser(currentUserEmail); }
-async function copyText(t) {
-    try { await navigator.clipboard.writeText(t); return true; } catch (e) {
-        const i = document.getElementById('rl-link'); i.focus(); i.select();
-        try { return document.execCommand('copy'); } catch (e2) { return false; }
-    }
-}
-async function copyResetLinkAgain() {
-    const v = document.getElementById('rl-link').value; if (!v) return;
-    const ok = await copyText(v);
-    const o = document.getElementById('rl-cok'); o.textContent = ok ? 'Copiato di nuovo.' : 'Copia non riuscita: seleziona il testo e copialo a mano.'; o.classList.add('show');
-}
-async function doCopyResetLink() {
-    clearErr('rl-cerr');
-    const reason = document.getElementById('rl-reason').value.trim();
-    const totp = document.getElementById('rl-totp').value.trim();
-    if (reason.length < 5) { err('rl-cerr', 'Scrivi il motivo (almeno 5 caratteri)'); return; }
-    if (!/^\d{6}$/.test(totp)) { err('rl-cerr', 'Inserisci il codice 2FA a 6 cifre'); return; }
-    if (!await askConfirm({ title: 'Copia link', text: `Creare un link per ${currentUserEmail} da mandare a mano? Il link precedente (anche quello via e-mail) smette di valere.`, ok: 'Crea il link' })) return;
-    const btn = document.getElementById('rl-cbtn'); btn.disabled = true;
-    const { ok, data } = await api('admin/copy-reset-link', { session_token: session, target_email: currentUserEmail, reason, totp_code: totp });
-    document.getElementById('rl-totp').value = '';
-    if (!ok) { btn.disabled = false; err('rl-cerr', data.error || 'Errore'); return; }
-    const link = String(data.link || '');
-    document.getElementById('rl-link').value = link;
-    document.getElementById('rl-copybox').style.display = '';
-    document.getElementById('rl-cbtn2').style.display = '';
-    const copied = await copyText(link);
-    const until = new Date(data.expires_at).toLocaleTimeString('it-CH', { hour:'2-digit', minute:'2-digit' });
-    const o = document.getElementById('rl-cok');
-    o.textContent = (copied ? 'Link copiato. ' : 'Copia automatica non riuscita: copialo dal campo. ') + `Vale fino alle ${until}, una sola volta. Mandalo solo a un contatto verificato del cliente.`;
-    o.classList.add('show');
-}
-async function doSendResetLink() {
-    clearErr('rl-err'); document.getElementById('rl-ok').classList.remove('show');
-    const btn = document.getElementById('rl-btn'); btn.disabled = true; btn.textContent = 'Invio...';
-    const { ok, data } = await api('admin/send-reset-link', { session_token: session, target_email: currentUserEmail, lang: document.getElementById('rl-lang').value });
-    btn.textContent = 'Invia link';
-    if (!ok) { btn.disabled = false; err('rl-err', data.error || 'Invio non riuscito'); return; }
-    const until = new Date(data.expires_at).toLocaleTimeString('it-CH', { hour:'2-digit', minute:'2-digit' });
-    const o = document.getElementById('rl-ok'); o.textContent = `E-mail inviata. Il link vale fino alle ${until}. Se il cliente non la trova, controlli la cartella spam.`; o.classList.add('show');
-}
-
-// ===== B) cambio piano =====
-let pcPreview = null, pcTimer = null;
-function openPlanChange() {
-    pcPreview = null;
-    document.getElementById('pc-email').textContent = currentUserEmail;
-    const active = (currentUserDetail?.licenses || []).find(l => ['active','past_due','expired'].includes(l.status));
-    const cur = active ? (active.license_type === 'lifetime' ? 'permanent' : active.license_type === 'subscription' ? 'annual' : active.license_type) : 'annual';
-    document.getElementById('pc-to').value = cur === 'permanent' ? 'annual' : 'permanent';
-    const d = new Date(); d.setFullYear(d.getFullYear() + 1);
-    document.getElementById('pc-date').value = d.toISOString().slice(0,10);
-    ['pc-reason','pc-note','pc-totp'].forEach(id => document.getElementById(id).value = '');
-    clearErr('pc-err'); document.getElementById('pc-ok').classList.remove('show');
-    document.getElementById('pc-modal').classList.add('show');
-    pcOptionsChanged();
-}
-function closePlanChange(){ document.getElementById('pc-modal').classList.remove('show'); openUser(currentUserEmail); }
-function pcBody() {
-    const to = document.getElementById('pc-to').value;
-    const b = { session_token: session, target_email: currentUserEmail, to_plan: to, stripe_mode: document.getElementById('pc-stripe').value };
-    if (to === 'annual') b.expires_at = document.getElementById('pc-date').value + 'T23:59:59Z';
-    return b;
-}
-function pcOptionsChanged() {
-    document.getElementById('pc-date-wrap').style.display = document.getElementById('pc-to').value === 'annual' ? '' : 'none';
-    clearTimeout(pcTimer); pcTimer = setTimeout(loadPlanPreview, 200);
-}
-async function loadPlanPreview() {
-    const box = document.getElementById('pc-preview');
-    document.getElementById('pc-btn').disabled = true;
-    const { ok, data } = await api('admin/plan-change-preview', pcBody());
-    if (!ok) { box.innerHTML = `<p class="err show">${esc(data.error || 'Errore anteprima')}</p>`; return; }
-    renderPlanPreview(data.preview);
-}
-function renderPlanPreview(pv) {
-    pcPreview = pv;
-    const box = document.getElementById('pc-preview');
-    document.getElementById('pc-stripe-wrap').style.display = (pv.before && pv.before.stripe_subscription_id && pv.to_plan === 'permanent') ? '' : 'none';
-    const day = v => v ? new Date(v).toLocaleDateString('it-CH') : 'nessuna';
-    const table = pv.before ? `<table class="pc-table"><tr><th></th><th>Prima</th><th>Dopo</th></tr>
-        <tr><td>Piano</td><td>${esc(pv.before.license_type)}</td><td><strong>${esc(pv.after ? pv.after.license_type : '-')}</strong></td></tr>
-        <tr><td>Stato</td><td>${esc(pv.before.status)}</td><td>${esc(pv.after ? pv.after.status : '-')}</td></tr>
-        <tr><td>Scadenza</td><td>${esc(day(pv.before.expires_at))}</td><td><strong>${esc(pv.after ? day(pv.after.expires_at) : '-')}</strong></td></tr>
-        <tr><td>Abbonamento Stripe</td><td>${esc(pv.before.stripe_subscription_id || 'nessuno')}</td><td>${esc(pv.after ? (pv.after.stripe_subscription_id || 'nessuno') : '-')}</td></tr>
-        <tr><td>Dispositivi</td><td>${esc(pv.devices)}</td><td>${esc(pv.devices)} (invariati)</td></tr></table>` : '';
-    const list = (arr, cls) => arr.length ? `<ul class="pc-list ${cls}">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-    box.innerHTML = table
-        + (pv.effects.length ? '<strong style="font-size:13px">Cosa succede</strong>' + list(pv.effects, '') : '')
-        + (pv.warnings.length ? '<strong style="font-size:13px;color:var(--warn)">Attenzione</strong>' + list(pv.warnings, 'warn') : '')
-        + (pv.blocking.length ? '<strong style="font-size:13px;color:var(--error)">Non si può applicare</strong>' + list(pv.blocking, 'block') : '');
-    document.getElementById('pc-btn').disabled = !pv.ok;
-}
-async function doApplyPlanChange() {
-    clearErr('pc-err');
-    if (!pcPreview || !pcPreview.ok) return;
-    const reason = document.getElementById('pc-reason').value.trim();
-    const totp = document.getElementById('pc-totp').value.trim();
-    if (reason.length < 5) { err('pc-err', 'Scrivi il motivo (almeno 5 caratteri)'); return; }
-    if (!/^\d{6}$/.test(totp)) { err('pc-err', 'Inserisci il codice 2FA a 6 cifre'); return; }
-    const btn = document.getElementById('pc-btn'); btn.disabled = true; btn.textContent = 'Applico...';
-    const body = { ...pcBody(), state_hash: pcPreview.state_hash, reason, payment_note: document.getElementById('pc-note').value.trim(), totp_code: totp };
-    const { ok, data } = await api('admin/plan-change-apply', body);
-    btn.textContent = 'Conferma e applica';
-    if (!ok) {
-        err('pc-err', data.error || 'Errore');
-        if (data.preview) renderPlanPreview(data.preview); else btn.disabled = false;
-        return;
-    }
-    let msg = 'Piano cambiato e registrato nello storico.';
-    if (data.stripe && data.stripe.action !== 'none') {
-        msg += String(data.stripe.result).startsWith('ok')
-            ? ' Abbonamento Stripe aggiornato.'
-            : ` ATTENZIONE: Stripe non ha risposto (${data.stripe.result}). Annulla l'abbonamento a mano nel Dashboard Stripe, altrimenti il cliente potrebbe essere addebitato.`;
-    }
-    const o = document.getElementById('pc-ok'); o.textContent = msg; o.classList.add('show');
-    if (data.stripe && data.stripe.dashboard_url && !String(data.stripe.result).startsWith('ok') && data.stripe.action !== 'none') {
-        o.insertAdjacentHTML('beforeend', ` <a href="${esc(data.stripe.dashboard_url)}" target="_blank" rel="noopener" style="color:var(--accent)">Apri il cliente in Stripe</a>`);
-    }
-    document.getElementById('pc-preview').innerHTML = '';
-}
-async function udCancelSub() {
-    // revisione 29/10: predefinito "a fine periodo" (il cliente tiene cio' che ha pagato); "subito" con 2FA
-    // 18/11: tre pulsanti espliciti (prima OK/Annulla del confirm del browser: "Annulla" chiudeva a fine periodo e non si poteva lasciar perdere)
-    const mode = await askConfirm({ title: 'Abbonamento Stripe', text: `Abbonamento Stripe di ${currentUserEmail}.\n\nSUBITO: la licenza si spegne ora, nessun rimborso, serve il 2FA.\nA FINE PERIODO: nessun rinnovo, licenza attiva fino alla scadenza.`,
-        cancel: 'Lascia com\'e\'', choices: [{ value: 'now', label: 'Annulla SUBITO', danger: true }, { value: 'period_end', label: 'Chiudi a fine periodo' }] });
-    if (!mode) return;
-    const now = mode === 'now';
-    const body = { session_token: session, target_email: currentUserEmail, mode };
-    if (now) { const t = await askTotp('annullare SUBITO l\'abbonamento di ' + currentUserEmail); if (!t) return; body.totp_code = t; }
-    const { ok, data } = await api('admin/cancel-sub', body);
-    if (!ok) { err('ud-err', data.error || 'Errore'); return; }
-    const o = document.getElementById('ud-ok'); o.textContent = data.message || 'Abbonamento aggiornato su Stripe'; o.classList.add('show');
-    openUser(currentUserEmail);
-}
-async function udCleanup() {
-    const conf = prompt(`PERMANENTE: scrivi "DELETE ${currentUserEmail}" per confermare cancellazione totale.`);
-    if (conf !== `DELETE ${currentUserEmail}`) return;
-    const totp = await askTotp('eliminare l\'account ' + currentUserEmail); if (!totp) return;
-    const { ok, data } = await api('admin/cleanup-account', { session_token: session, target_email: currentUserEmail, confirm_email: currentUserEmail, totp_code: totp });
-    if (!ok) { err('ud-err', data.error || 'Errore'); return; }
-    closeUserModal();
-    loadUsers(document.getElementById('users-search').value);
-}
-
 // ===== change password modal =====
 function openChangePassword() {
     document.getElementById('cp-current').value = '';
@@ -1610,28 +1319,9 @@ async function doChangePassword(ev) {
     });
     btn.disabled = false; btn.textContent = 'Aggiorna';
     if (!ok) { err('cp-err', data.error || 'Errore'); return false; }
-    const o = document.getElementById('cp-ok'); o.textContent = '✓ Password aggiornata. Le altre sessioni admin sono state terminate.'; o.classList.add('show');
-    setTimeout(closeChangePassword, 2500);
+    const o = document.getElementById('cp-ok'); o.textContent = 'Password aggiornata. Le altre sessioni admin sono state chiuse e le passkey tolte: aggiungi di nuovo questo dispositivo.'; o.classList.add('show');
+    renderBioSettings();
     return false;
-}
-
-// ===== rename modal =====
-function openRn(deviceId, currentName) {
-    renameDeviceId = deviceId;
-    document.getElementById('rn-current').textContent = currentName || '(senza nome)';
-    document.getElementById('rn-name').value = currentName || '';
-    clearErr('rn-err');
-    document.getElementById('rn-modal').classList.add('show');
-    setTimeout(()=>document.getElementById('rn-name').focus(),50);
-}
-function closeRn(){ document.getElementById('rn-modal').classList.remove('show'); }
-async function doRename() {
-    const newName = document.getElementById('rn-name').value.trim();
-    if (newName.length < 2) { err('rn-err','Min 2 caratteri'); return; }
-    const { ok, data } = await api('admin/rename-device', { session_token: session, target_email: currentUserEmail, device_id: renameDeviceId, new_name: newName });
-    if (!ok) { err('rn-err', data.error || 'Errore'); return; }
-    closeRn();
-    openUser(currentUserEmail);
 }
 
 // ===== activate =====
@@ -1650,7 +1340,7 @@ async function doActivate(ev, force, totpCode) {
     if (!email) { err('act-err','Email obbligatoria'); return false; }
     if (!reason) { err('act-err','Scegli il motivo della licenza (regalo, TWINT, contanti, bonifico, prova, altro)'); return false; }
     let totp = totpCode || null;
-    if (reset && !totp) { totp = await askTotp('mandare a ' + email + ' il link per una nuova password'); if (!totp) return false; }
+    if (!totp) { totp = await askTotp((reset ? 'attivare la licenza e mandare il link per una nuova password a ' : 'attivare la licenza di ') + email); if (!totp) return false; }
     const btn = document.getElementById('act-btn'); btn.disabled = true; btn.textContent = '…';
     const hasCode = code && code.length > 0;
     const endpoint = hasCode ? 'admin/activate' : 'admin/activate-no-code';
@@ -1677,44 +1367,19 @@ async function doActivate(ev, force, totpCode) {
     return false;
 }
 
-// ===== users CSV export =====
-async function exportUsersCSV() {
-    const search = document.getElementById('users-search').value || '';
-    const planF = document.getElementById('users-plan-filter').value || null;
-    const statF = document.getElementById('users-status-filter').value || null;
-    try {
-        const res = await fetch(API + '/admin/users-export', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ session_token: session, search, ...usersFilters(), sort_by: usersSortBy, sort_dir: usersSortDir }),
-        });
-        if (!res.ok) {
-            const t = await res.text().catch(()=>'');
-            alert('Export fallito: ' + (t || res.status));
-            return;
-        }
-        const blob = await res.blob();
-        const cd = res.headers.get('content-disposition') || '';
-        const m = cd.match(/filename="?([^"]+)"?/);
-        const filename = m ? m[1] : `burgtv-users-${new Date().toISOString().slice(0,10)}.csv`;
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = filename;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(()=>URL.revokeObjectURL(url), 1000);
-    } catch (e) {
-        alert('Errore export: ' + e.message);
-    }
-}
-
 // ===== admin management =====
 let adminsCache = [];
 let myAdminId = null;
+ACTIONS.riprovaAdmin = () => loadAdmins();
+function adminFalliti(righe) {   // A27: accessi al pannello non riusciti (server nuovo)
+    document.getElementById('admins-falliti').innerHTML = !righe ? '' : `<h3 style="margin-top:24px">Accessi non riusciti (30 giorni)</h3>` + (righe.length ? righe.map(x => `<div class="hist">${esc(dataOra(x.attempted_at))} · ${esc(x.email_tried || '?')} · ${esc(String(x.ip || '').replace(/\/\d+$/, ''))}</div>`).join('') : '<p>Nessuno.</p>');
+}
 async function loadAdmins() {
     document.getElementById('admins-tbody').innerHTML = '<tr><td colspan="6">…</td></tr>';
     clearErr('adm-err'); document.getElementById('adm-ok').classList.remove('show');
     const { ok, data } = await api('admin/admins-list', { session_token: session });
-    if (!ok) return;
+    if (!ok) { document.getElementById('admins-tbody').innerHTML = erroreHtml(data.error, 'riprovaAdmin', 6); return; }
+    adminFalliti(data.falliti);
     adminsCache = data.rows || [];
     myAdminId = data.me?.admin_id;
     if (adminsCache.length === 0) {
@@ -1724,14 +1389,14 @@ async function loadAdmins() {
     document.getElementById('admins-tbody').innerHTML = adminsCache.map(a => {
         const isMe = a.id === myAdminId;
         const totp = a.totp_enabled ? '<span class="tag success">attivo</span>' : '<span class="tag warn">non config.</span>';
-        const last = a.last_login ? a.last_login.slice(0,19).replace('T',' ') : '—';
+        const last = dataOra(a.last_login) || '—';
         const actions = isMe
             ? `<button class="secondary small" data-act="resetAdminTotp" data-id="${esc(a.id)}" data-email="${esc(a.email)}" title="Nuovo QR 2FA: ti mostra un codice di attivazione, poi rifai l'accesso">Rifai il mio 2FA</button>`
             : `<button class="secondary small" data-act="resetAdminTotp" data-id="${esc(a.id)}" data-email="${esc(a.email)}">Reset 2FA</button>
                <button class="danger small" data-act="deleteAdmin" data-id="${esc(a.id)}" data-email="${esc(a.email)}">Rimuovi</button>`;
         return `<tr>
             <td>${esc(a.email)}${isMe?' <span class="tag" style="font-size:10px">tu</span>':''}</td>
-            <td style="font-size:12px">${esc((a.created_at||'').slice(0,10))}</td>
+            <td style="font-size:12px">${esc(dataIt(a.created_at))}</td>
             <td style="font-size:12px">${esc(last)}</td>
             <td>${totp}</td>
             <td>${esc(a.active_sessions||0)}</td>
@@ -1763,96 +1428,23 @@ async function doDeleteAdmin(adminId, email) {
     if (!await askConfirm({ title: 'Rimuovi admin', text: `Rimuovere definitivamente l'admin ${email}? Le sue sessioni saranno terminate.`, ok: 'Rimuovi', danger: true })) return;
     const totp = await askTotp('rimuovere l\'admin ' + email); if (!totp) return;
     const { ok, data } = await api('admin/admin-delete', { session_token: session, admin_id: adminId, totp_code: totp });
-    if (!ok) { alert(data.error || 'Errore'); return; }
+    if (!ok) { avviso(data.error || 'Errore'); return; }
     loadAdmins();
 }
 async function doResetAdminTotp(adminId, email) {
     if (!await askConfirm({ title: 'Reset 2FA', text: `Reset 2FA per ${email}? Dovrà ri-configurare l'authenticator al prossimo accesso e le sue sessioni verranno terminate.`, ok: 'Azzera il 2FA', danger: true })) return;
     const totp = await askTotp('azzerare il 2FA di ' + email); if (!totp) return;
     const { ok, data } = await api('admin/admin-reset-totp', { session_token: session, admin_id: adminId, totp_code: totp });
-    if (!ok) { alert(data.error || 'Errore'); return; }
+    if (!ok) { avviso(data.error || 'Errore'); return; }
     showEnrollCode('2FA azzerato', `Codice di attivazione per ${email}: gli servirà al prossimo accesso, prima di configurare l'app di autenticazione.`, data.enroll_code);
     loadAdmins();
 }
 
-// ===== segnalazioni dalle app (30/10/2026) =====
-// Il registro si mostra SOLO con textContent (mai innerHTML): arriva dalle app, va trattato come testo non fidato.
-const REP_PAGE = 25;
-const REP_APP = { tv: 'TV', android: 'Android', ios: 'iPhone/iPad', appletv: 'Apple TV' };
-const REP_CAT = { playback: 'Riproduzione', crash: 'Chiusura improvvisa', epg: 'Guida TV', playlist: 'Playlist', premium: 'Premium', ui: 'Schermate', other: 'Altro' };
-let repCurrent = null;
-function repWhen(v) { return (v ? String(v) : '').slice(0, 16).replace('T', ' '); }
-async function loadReports(offset) {
-    const tbody = document.getElementById('rep-tbody');
-    const errEl = document.getElementById('rep-err'); errEl.classList.remove('show');
-    tbody.innerHTML = '<tr><td colspan="8">Caricamento…</td></tr>';
-    const { ok, data, status } = await api('admin/reports-list', {
-        session_token: session, q: document.getElementById('rep-q').value.trim(),
-        app: document.getElementById('rep-app').value, category: document.getElementById('rep-cat').value,
-        limit: REP_PAGE, offset,
-    });
-    if (!ok) { tbody.innerHTML = ''; errEl.textContent = (data.error || 'Errore') + ` (HTTP ${status})`; errEl.classList.add('show'); return; }
-    const items = data.items || [];
-    if (!items.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--muted)">Nessuna segnalazione</td></tr>'; }
-    else tbody.innerHTML = items.map(r => `
-      <tr>
-        <td><a href="#" data-rep="${esc(r.code)}" style="font-family:monospace">${esc(r.code)}</a></td>
-        <td style="font-family:monospace;font-size:12px;white-space:nowrap">${esc(repWhen(r.created_at))}</td>
-        <td>${esc(REP_APP[r.app] || r.app)}${r.platform ? ' <span style="color:var(--muted)">' + esc(r.platform) + '</span>' : ''}</td>
-        <td style="font-size:12px">${esc(r.app_version || '')}${r.build ? ' (' + esc(r.build) + ')' : ''}</td>
-        <td style="font-size:12px">${esc(r.device_model || '')}<br><span style="color:var(--muted)">${esc(r.os_version || '')}</span></td>
-        <td><span class="tag">${esc(REP_CAT[r.category] || r.category)}</span></td>
-        <td style="font-size:12px;max-width:260px;word-break:break-word">${esc((r.note || '').slice(0, 160))}</td>
-        <td style="font-size:12px;white-space:nowrap">${Math.ceil((r.log_bytes || 0) / 1024)} KB${r.scrubbed ? ' <span class="tag" title="Il server ha dovuto togliere dati personali che l\'app aveva lasciato">ripulito ' + esc(r.scrubbed) + '</span>' : ''}</td>
-      </tr>`).join('');
-    tbody.querySelectorAll('a[data-rep]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openReport(a.dataset.rep); }));
-    const pages = document.getElementById('rep-pages'); pages.innerHTML = '';
-    const total = data.total || 0;
-    const info = document.createElement('span'); info.textContent = total ? `${offset + 1}–${Math.min(offset + REP_PAGE, total)} di ${total}` : ''; info.style.alignSelf = 'center';
-    const mk = (label, off, dis) => { const b = document.createElement('button'); b.className = 'secondary small'; b.style.width = 'auto'; b.style.margin = '0'; b.textContent = label; b.disabled = dis; b.addEventListener('click', () => loadReports(off)); return b; };
-    pages.append(mk('‹ Precedenti', Math.max(0, offset - REP_PAGE), offset === 0), info, mk('Successive ›', offset + REP_PAGE, offset + REP_PAGE >= total));
-}
-async function openReport(code) {
-    const box = document.getElementById('rep-detail');
-    const { ok, data } = await api('admin/report-detail', { session_token: session, code });
-    if (!ok) { alert(data.error || 'Errore'); return; }
-    const r = data.report; repCurrent = r;
-    document.getElementById('rep-d-title').textContent = `Segnalazione ${r.code}`;
-    document.getElementById('rep-d-meta').textContent =
-        `${REP_APP[r.app] || r.app} ${r.platform || ''} · versione ${r.app_version || '?'}${r.build ? ' (' + r.build + ')' : ''} · ${r.device_model || '?'} · ${r.os_version || '?'} · lingua ${r.lang || '?'} · ${REP_CAT[r.category] || r.category} · ricevuta ${repWhen(r.created_at)} · si cancella il ${repWhen(r.expires_at).slice(0, 10)}` +
-        (r.note ? `\nNota dell'utente: ${r.note}` : '');
-    const w = document.getElementById('rep-d-warn');
-    if (r.scrubbed) { w.textContent = `Il server ha tolto ${r.scrubbed} dati personali che l'app aveva lasciato nel registro: da segnalare per correggere il filtro dell'app (versione ${r.app_version || '?'}).`; w.classList.add('show'); }
-    else w.classList.remove('show');
-    document.getElementById('rep-d-log').textContent = r.log || '';
-    box.style.display = '';
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-document.getElementById('rep-search').addEventListener('click', () => loadReports(0));
-document.getElementById('rep-q').addEventListener('keydown', e => { if (e.key === 'Enter') loadReports(0); });
-document.getElementById('rep-d-close').addEventListener('click', () => { document.getElementById('rep-detail').style.display = 'none'; document.getElementById('rep-d-log').textContent = ''; repCurrent = null; });
-document.getElementById('rep-d-copy').addEventListener('click', async () => {
-    if (!repCurrent) return;
-    try { await navigator.clipboard.writeText(repCurrent.log || ''); } catch (_) { alert('Copia non riuscita: seleziona il testo e copialo a mano.'); }
-});
-document.getElementById('rep-d-dl').addEventListener('click', () => {
-    if (!repCurrent) return;
-    const head = `BurgTV segnalazione ${repCurrent.code}\n${document.getElementById('rep-d-meta').textContent}\n\n`;
-    const url = URL.createObjectURL(new Blob([head + (repCurrent.log || '')], { type: 'text/plain;charset=utf-8' }));
-    const a = document.createElement('a'); a.href = url; a.download = `burgtv-${repCurrent.code}.txt`; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-});
-document.getElementById('rep-d-del').addEventListener('click', async () => {
-    if (!repCurrent || !await askConfirm({ title: 'Elimina segnalazione', text: `Eliminare subito la segnalazione ${repCurrent.code}?`, ok: 'Elimina', danger: true })) return;
-    const { ok, data } = await api('admin/report-delete', { session_token: session, code: repCurrent.code });
-    if (!ok) { alert(data.error || 'Errore'); return; }
-    document.getElementById('rep-d-close').click();
-    loadReports(0);
-});
-
 // ===== log =====
-let logOffset = 0;
+let logOffset = 0, logGiro = 0;
+ACTIONS.riprovaLog = () => loadLog();
 const LOG_PAGE = 100;
+function logDettagli(t) { return t.length <= 240 ? esc(t) : `<details><summary>${esc(t.slice(0, 200))}…</summary>${esc(t)}</details>`; }
 async function loadLog() {
     const tbody = document.getElementById('log-tbody');
     tbody.innerHTML = '<tr><td colspan="6">Caricamento…</td></tr>';
@@ -1860,8 +1452,9 @@ async function loadLog() {
     const body = { session_token: session, limit: LOG_PAGE, offset: logOffset, action: v('log-action') || undefined, q: v('log-q') || undefined,
                    admin_email: v('log-admin') || undefined, from: v('log-from') || undefined, to: v('log-to') || undefined,
                    include_views: !!(document.getElementById('log-views') || {}).checked };
-    const { ok, data, status } = await api('admin/log', body);
-    if (!ok) { tbody.innerHTML = `<tr><td colspan="6" style="color:var(--error);padding:20px;text-align:center">${esc(data.error || 'Errore caricamento registro')} (HTTP ${esc(status||'?')})</td></tr>`; return; }
+    const mio = ++logGiro, { ok, data } = await api('admin/log', body);
+    if (mio !== logGiro) return;
+    if (!ok) { tbody.innerHTML = erroreHtml(data.error, 'riprovaLog', 6); return; }
     const sel = document.getElementById('log-action');
     if (sel && sel.options.length <= 1 && Array.isArray(data.actions)) {
         for (const a of data.actions) { const o = document.createElement('option'); o.value = a.action; o.textContent = `${a.action} (${a.n})`; sel.appendChild(o); }
@@ -1876,7 +1469,7 @@ async function loadLog() {
         <td>${r.admin_email ? esc(r.admin_email) : '<span style="color:var(--muted)">(cliente / sistema)</span>'}</td>
         <td><span class="tag">${esc(r.action)}</span></td>
         <td>${r.target_email ? esc(r.target_email) : '<span style="color:var(--muted)">—</span>'}</td>
-        <td style="font-size:11px;color:var(--muted);max-width:320px;word-break:break-word">${r.details ? esc(JSON.stringify(r.details).slice(0,240)) : ''}</td>
+        <td style="font-size:11px;color:var(--muted);max-width:320px;word-break:break-word">${r.details ? logDettagli(JSON.stringify(r.details)) : ''}</td>
         <td style="font-family:monospace;font-size:12px">${esc(r.ip||'')}</td>
       </tr>`).join('') + (total > LOG_PAGE ? `<tr><td colspan="6" style="text-align:center">
         <button type="button" class="secondary small" style="width:auto" ${logOffset === 0 ? 'disabled' : ''} onclick="logOffset=Math.max(0,logOffset-LOG_PAGE);loadLog()">‹ Precedenti</button>
@@ -1936,7 +1529,7 @@ async function loginWithPasskey() {
     const btn = document.getElementById('li-bio-btn');
     const orig = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = '<span style="font-size:16px">⏳</span><span>Attendere…</span>';
+    btn.innerHTML = '<span>Attendere…</span>';
 
     try {
         const beginResp = await api('admin/webauthn-login-begin', { email });
@@ -1988,7 +1581,7 @@ async function loginWithPasskey() {
         showPanel();
     } catch (e) {
         if (e?.name === 'NotAllowedError') {
-            // User cancelled biometric — no error toast
+            err('login-err', 'Nessuna passkey usata. Se non ne hai ancora una, o se hai cambiato la password (il cambio toglie le passkey), entra con e-mail e password.');
         } else {
             err('login-err', 'Passkey non disponibile: ' + (e?.message || e?.name || 'errore'));
         }
@@ -2058,7 +1651,7 @@ async function enrollPasskey() {
             return;
         }
         localStorage.setItem(BIO_HINT_KEY, myEmail);
-        renderBioSettings('✓ Passkey aggiunta');
+        renderBioSettings('Passkey aggiunta');
     } catch (e) {
         if (e?.name === 'NotAllowedError') {
             renderBioSettings('Operazione annullata o tempo scaduto.');
@@ -2073,26 +1666,22 @@ async function enrollPasskey() {
 ACTIONS.deletePasskey = d => deletePasskey(d.id, d.name);
 async function deletePasskey(id, label) {
     if (!await askConfirm({ title: 'Rimuovi passkey', text: `Rimuovere la passkey "${label}"? Da quel dispositivo dovrai accedere con password + TOTP.`, ok: 'Rimuovi', danger: true })) return;
-    const { ok, data } = await api('admin/webauthn-delete', { session_token: session, id });
-    if (!ok) { alert('Errore: ' + (data?.error || 'impossibile rimuovere')); return; }
-    renderBioSettings('✓ Passkey rimossa');
+    const totp = await askTotp('togliere la passkey "' + label + '"'); if (!totp) return;
+    const { ok, data } = await api('admin/webauthn-delete', { session_token: session, id, totp_code: totp });
+    if (!ok) { avviso('Errore: ' + (data?.error || 'impossibile rimuovere')); return; }
+    renderBioSettings('Passkey rimossa');
 }
 
 function deviceIcon(name) {
-    const n = (name || '').toLowerCase();
-    if (n.includes('iphone'))  return '📱';
-    if (n.includes('ipad'))    return '📱';
-    if (n.includes('android')) return '📱';
-    if (n.includes('mac'))     return '🖥️';
-    if (n.includes('windows')) return '💻';
-    if (n.includes('linux'))   return '💻';
-    return '🔑';
+    return /iphone|ipad|android/i.test(name || '')
+        ? '<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>'
+        : '<svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
 }
 
 async function renderBioSettings(extraMsg) {
     const el = document.getElementById('bio-settings');
     if (!isBioSupported()) {
-        el.innerHTML = '<p style="font-size:13px;color:var(--muted)">⚠ Questo browser non supporta Face ID/Passkey. Funzionalità disponibile su Safari iOS 14+, Chrome 67+, Firefox 60+.</p>';
+        el.innerHTML = '<p style="font-size:13px;color:var(--muted)">Questo browser non supporta Face ID/Passkey. Funzionalità disponibile su Safari iOS 14+, Chrome 67+, Firefox 60+.</p>';
         return;
     }
     const { ok, data } = await api('admin/webauthn-list', { session_token: session });
@@ -2109,9 +1698,9 @@ async function renderBioSettings(extraMsg) {
     } else {
         html += `<p style="font-size:13px;color:var(--muted);margin-bottom:10px">${creds.length} passkey attiv${creds.length===1?'a':'e'}:</p>`;
         html += creds.map(c => {
-            const created = c.created_at ? new Date(c.created_at).toLocaleDateString('it-CH') : '';
-            const lastUsed = c.last_used_at ? new Date(c.last_used_at).toLocaleDateString('it-CH') : 'mai usata';
-            const name = (c.device_name || 'Dispositivo').replace(/</g, '&lt;');
+            const created = esc(dataIt(c.created_at));
+            const lastUsed = c.last_used_at ? esc(dataIt(c.last_used_at)) : 'mai usata';
+            const name = esc(c.device_name || 'Dispositivo');
             const icon = deviceIcon(c.device_name);
             return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;background:var(--bg2);border-radius:6px;margin-bottom:6px;flex-wrap:wrap">
                 <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:140px">
@@ -2125,7 +1714,7 @@ async function renderBioSettings(extraMsg) {
             </div>`;
         }).join('');
     }
-    html += `<button class="small" onclick="enrollPasskey()" style="width:auto;background:var(--accent);margin-top:8px">🔒 Aggiungi questo dispositivo</button>`;
+    html += `<button class="small" onclick="enrollPasskey()" style="width:auto;background:var(--accent);margin-top:8px">Aggiungi questo dispositivo</button>`;
     el.innerHTML = html;
 }
 
@@ -2134,12 +1723,6 @@ async function renderBioSettings(extraMsg) {
 let anCache = null;
 const anCharts = {};
 
-// ISO-3166-1 alpha-2 → emoji flag. Falls back to '🌐' for unknown.
-function flagFor(code) {
-    if (!code || code.length !== 2) return '🌐';
-    const cc = code.toUpperCase();
-    return String.fromCodePoint(...[...cc].map(c => 0x1F1E6 - 65 + c.charCodeAt(0)));
-}
 const COUNTRY_NAMES = {
     IT:'Italia', CH:'Svizzera', DE:'Germania', FR:'Francia', ES:'Spagna', GB:'Regno Unito',
     US:'Stati Uniti', CA:'Canada', BR:'Brasile', AR:'Argentina', PT:'Portogallo', NL:'Olanda',
@@ -2167,7 +1750,7 @@ function renderCountryList(el, rows, valueKey='requests') {
         const n = Number(r[valueKey]) || 0;
         const pct = max > 0 ? (n/max*100) : 0;
         return `<div class="country-row">
-            <span class="flag">${flagFor(r.country)}</span>
+            <span class="paese">${esc(String(r.country || '??').slice(0, 2).toUpperCase())}</span>
             <span style="min-width:110px">${esc(countryName(r.country))}</span>
             <span class="bar"><span class="bar-fill" style="width:${pct.toFixed(1)}%"></span></span>
             <span class="num">${fmtNum(n)}</span>
@@ -2197,6 +1780,7 @@ function lineChart(canvasId, labels, datasets) {
 
 function getPeriod() { return parseInt(document.getElementById('an-period').value, 10) || 30; }
 
+ACTIONS.riprovaAnalytics = () => loadAnalytics();
 async function loadAnalytics() {
     const days = getPeriod();
     document.getElementById('an-status').textContent = 'Caricamento dati…';
@@ -2207,13 +1791,12 @@ async function loadAnalytics() {
             api('admin/analytics-sales',   { session_token: session, days }),
             api('admin/analytics-funnel',  { session_token: session, days }),
         ]);
-        if (!t.ok) { err('an-err', t.data?.error || 'Errore caricamento traffico'); return; }
-        if (!s.ok) { err('an-err', s.data?.error || 'Errore caricamento vendite'); return; }
-        if (!f.ok) { err('an-err', f.data?.error || 'Errore caricamento funnel'); return; }
+        const ko = [t, s, f].find(x => !x.ok);
+        if (ko) { document.getElementById('an-status').innerHTML = erroreHtml(ko.data.error, 'riprovaAnalytics'); return; }
         anCache = { traffic: t.data, sales: s.data, funnel: f.data, days };
         const ts = anCache.traffic.last_update;
         document.getElementById('an-status').textContent = ts
-            ? `Ultimo aggiornamento Cloudflare: ${zh(ts)} · periodo: ${days} giorni (oggi compreso, ora svizzera) · la pagina si aggiorna da sola ogni 5 minuti`
+            ? `Ultimo aggiornamento Cloudflare: ${zh(ts)} · periodo: ${days} giorni (oggi compreso, ora svizzera) · la pagina si aggiorna da sola ogni 5 minuti${anCache.traffic.note ? ' · ' + anCache.traffic.note : ''}`
             : `Periodo: ${days} giorni`;
         renderTraffic(anCache.traffic);
         renderDownloads(anCache.traffic);
@@ -2229,8 +1812,8 @@ function renderTraffic(t) {
     const sito = (t.totals || []).find(r => r.hostname === 'burgtv.com') || { requests:0, bytes:0 };
     const totReq = (t.totals || []).reduce((a,r) => a + Number(r.requests || 0), 0);
     document.getElementById('an-traf-kpi').innerHTML = `
-      <div class="stat"><div class="lbl">👁 Visite reali (persone)</div><div class="val">${fmtNum(t.real_visits||0)}</div><div class="sub">${t.beacon_last_day && (Date.now() - new Date(t.beacon_last_day)) > 3*86400000 ? '<span style=\"color:var(--error)\">ultimo dato: ' + esc(zh(t.beacon_last_day, false)) + ' (il sito non manda piu\' le visite?)</span>' : 'conteggio dal sito, bot esclusi, senza cookie'}</div></div>
-      <div class="stat"><div class="lbl">🤖 Richieste sito (bot incl.)</div><div class="val">${fmtNum(sito.requests)}</div><div class="sub">burgtv.com · Nginx grezzo</div></div>
+      <div class="stat"><div class="lbl">Visite reali (persone)</div><div class="val">${fmtNum(t.real_visits||0)}</div><div class="sub">${t.beacon_last_day && (Date.now() - new Date(t.beacon_last_day)) > 3*86400000 ? '<span style=\"color:var(--error)\">ultimo dato: ' + esc(zh(t.beacon_last_day, false)) + ' (il sito non manda piu\' le visite?)</span>' : 'conteggio dal sito, bot esclusi, senza cookie'}</div></div>
+      <div class="stat"><div class="lbl">Richieste sito (bot incl.)</div><div class="val">${fmtNum(sito.requests)}</div><div class="sub">burgtv.com · Nginx grezzo</div></div>
       <div class="stat"><div class="lbl">Banda servita</div><div class="val">${(Number(sito.bytes)/1024/1024).toFixed(1)} MB</div><div class="sub">burgtv.com</div></div>
       <div class="stat"><div class="lbl">Domini attivi</div><div class="val">${(t.totals||[]).length}</div><div class="sub">sottodomini distinti</div></div>
     `;
@@ -2273,7 +1856,7 @@ function renderDownloads(t) {
     document.getElementById('an-dl-kpi').innerHTML = `
       <div class="stat"><div class="lbl">Download nel periodo (GitHub)</div><div class="val">${t.github_period?.total ?? '—'}</div><div class="sub">${t.github_period?.total == null ? 'dati dal prossimo aggiornamento' : 'TV ' + (t.github_period.tv ?? 0) + ' · Android ' + (t.github_period.mobile ?? 0) + (t.github_period.since ? ' · dal ' + esc(zh(t.github_period.since, false)) : '') + ' · aggiornamenti compresi'}</div></div>
       <div class="stat"><div class="lbl">Download da sempre (GitHub)</div><div class="val">${fmtNum(t.github_downloads?.total||0)}</div><div class="sub">TV ${fmtNum(t.github_downloads?.tv||0)} + Android ${fmtNum(t.github_downloads?.mobile||0)} · Play Store e App Store non compresi</div></div>
-      <div class="stat"><div class="lbl">🔄 Richieste check-update</div><div class="val">${fmtNum(dl.requests)}</div><div class="sub">download.burgtv.com · non download</div></div>
+      <div class="stat"><div class="lbl">Richieste check-update</div><div class="val">${fmtNum(dl.requests)}</div><div class="sub">download.burgtv.com · non download</div></div>
       <div class="stat"><div class="lbl">Media/giorno</div><div class="val">${(Number(dl.requests)/Math.max(1,t.days)).toFixed(0)}</div><div class="sub">${t.days} giorni</div></div>
       <div class="stat"><div class="lbl">Paesi raggiunti</div><div class="val">${(t.by_country||[]).filter(r=>r.hostname==='download.burgtv.com').length}</div><div class="sub">distinti</div></div>
     `;
@@ -2325,7 +1908,7 @@ function renderFunnel(f) {
         { label:'Download (GitHub)',         value: f.downloads ?? 0, color:'#7B4397' },
         { label:'Registrazioni',             value: f.registrations, color:'#fbbf24' },
         { label:'Attivazioni TV',            value: f.activations,   color:'#10b981' },
-        { label:'Nuovi pagamenti (Stripe + Apple)', value: f.paying, color:'#ef4444' },
+        { label:'Pagamenti (Stripe con i rinnovi + Apple)', value: f.paying, color:'#ef4444' },
     ];
     const max = Math.max(1, ...steps.map(s => s.value));
     document.getElementById('an-funnel').innerHTML = steps.map((s, i) => {
@@ -2350,7 +1933,7 @@ function renderFunnel(f) {
         }
     }
     document.getElementById('an-funnel-tip').textContent = biggestDrop.loss > 30
-        ? `💡 Dropoff più rilevante: tra "${biggestDrop.from.replace(/[^\w\s]/g,'').trim()}" e "${biggestDrop.to.replace(/[^\w\s]/g,'').trim()}" si perde il ${biggestDrop.loss.toFixed(0)}%`
+        ? `Dropoff più rilevante: tra "${biggestDrop.from.replace(/[^\w\s]/g,'').trim()}" e "${biggestDrop.to.replace(/[^\w\s]/g,'').trim()}" si perde il ${biggestDrop.loss.toFixed(0)}%`
         : '';
     // 31/10: numeri che il pannello non mostrava (tutti nello stesso periodo)
     const an = f.android || {}, it = f.ios_trials || {}, pr = f.pair || {};
@@ -2367,44 +1950,11 @@ function renderFunnel(f) {
 }
 
 async function refreshAnalytics() {
-    document.getElementById('an-status').textContent = '🔄 Sincronizzazione in corso da Cloudflare + Stripe…';
+    document.getElementById('an-status').textContent = 'Sincronizzazione in corso da Cloudflare + Stripe…';
     const { ok, data } = await api('admin/analytics-refresh', { session_token: session, days_back: getPeriod() });
-    if (!ok) { err('an-err', data?.error || 'Errore refresh'); return; }
-    document.getElementById('an-status').textContent = `✓ Sync: ${data.cloudflare?.rows||0} righe Cloudflare, ${data.stripe?.rows||0} righe Stripe`;
+    if (!ok) { document.getElementById('an-status').innerHTML = erroreHtml(data.error, 'riprovaAnalytics'); return; }
+    document.getElementById('an-status').textContent = `Sync: ${data.cloudflare?.rows||0} righe Cloudflare, ${data.stripe?.rows||0} righe Stripe`;
     setTimeout(loadAnalytics, 800);
-}
-
-function exportAnalyticsCSV() {
-    if (!anCache) { alert('Carica prima i dati'); return; }
-    const lines = [];
-    lines.push('Sezione,Chiave,Valore');
-    // Traffic totals
-    (anCache.traffic.totals || []).forEach(r => {
-        lines.push(`Traffico,${r.hostname},${r.requests}`);
-    });
-    // Traffic per day
-    (anCache.traffic.by_day || []).forEach(r => {
-        lines.push(`Traffico-giornaliero,"${r.date} ${r.hostname}",${r.requests}`);
-    });
-    // Countries
-    (anCache.traffic.by_country || []).forEach(r => {
-        lines.push(`Paesi,"${r.hostname} ${r.country}",${r.requests}`);
-    });
-    // Sales
-    (anCache.sales.by_day || []).forEach(r => {
-        lines.push(`Vendite,"${r.date} nuove",${r.new_subscriptions}`);
-        lines.push(`Vendite,"${r.date} cancellate",${r.canceled_subscriptions}`);
-        lines.push(`Vendite,"${r.date} incasso_centesimi",${r.revenue_cents}`);
-    });
-    // Funnel
-    Object.entries(anCache.funnel).forEach(([k, v]) => { if (k !== 'days') lines.push(`Funnel,${k},${v}`); });
-
-    const blob = new Blob([lines.join('\n')], { type:'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `burgtv-analytics-${anCache.days}gg-${new Date().toISOString().slice(0,10)}.csv`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ===== Sistema (live VPS / DB / Cloudflare) =====
@@ -2432,15 +1982,17 @@ function sysCard({label, value, sub, pct, status}) {
     </div>`;
 }
 
+ACTIONS.riprovaSistema = () => loadSystemStats();
 async function loadSystemStats() {
     const errEl = document.getElementById('sys-err');
     const { ok, data } = await api('admin/system-stats', { session_token: session });
     if (!ok) {
-        if (errEl) { errEl.textContent = data?.error || 'Errore caricamento system stats'; errEl.classList.add('show'); }
+        errEl.innerHTML = erroreHtml(data.error, 'riprovaSistema'); errEl.classList.add('show');
+        document.getElementById('sys-last-update').textContent = 'non aggiornato';
         return;
     }
     if (errEl) errEl.classList.remove('show');
-    document.getElementById('sys-last-update').textContent = 'aggiornato ' + new Date(data.fetched_at).toLocaleTimeString('it-CH');
+    document.getElementById('sys-last-update').textContent = 'aggiornato ' + oraIt(data.fetched_at, true);
 
     // VPS cards
     const ram = data.vps?.ram;
@@ -2448,25 +2000,25 @@ async function loadSystemStats() {
     const disk = data.vps?.disk;
     const vpsCards = [];
     if (ram) vpsCards.push(sysCard({
-        label: '💾 RAM',
+        label: 'RAM',
         value: `${fmtBytes(ram.used_bytes)} / ${fmtBytes(ram.total_bytes)}`,
         sub: `${ram.pct}% in uso`,
         pct: ram.pct, status: ram.status,
     }));
     if (load) vpsCards.push(sysCard({
-        label: '⚡ Load Average',
+        label: 'Load Average',
         value: `${load.load_1m.toFixed(2)}`,
-        sub: `1m / 5m: ${load.load_5m.toFixed(2)} / 15m: ${load.load_15m.toFixed(2)}`,
+        sub: `5 min: ${load.load_5m.toFixed(2)} · 15 min: ${load.load_15m.toFixed(2)}${load.processori ? ' · ' + load.processori + ' processori' : ''}`,
         status: load.status,
     }));
     if (disk) vpsCards.push(sysCard({
-        label: '💿 Disco',
+        label: 'Disco',
         value: `${fmtBytes(disk.used_bytes)} / ${fmtBytes(disk.total_bytes)}`,
-        sub: `${disk.pct}% — liberi ${fmtBytes(disk.avail_bytes)}`,
+        sub: `${disk.pct}% — liberi ${fmtBytes(disk.avail_bytes)}${disk.updated_at ? ' · misurato il ' + esc(dataOra(typeof disk.updated_at === 'number' || /^\d+$/.test(disk.updated_at) ? Number(disk.updated_at) * (Number(disk.updated_at) < 1e12 ? 1000 : 1) : disk.updated_at)) : ''}`,
         pct: disk.pct, status: disk.status,
     }));
     vpsCards.push(sysCard({
-        label: '⏱ Uptime VPS',
+        label: 'Uptime VPS',
         value: fmtUptime(data.vps?.uptime_seconds || 0),
         sub: '',
         status: 'green',
@@ -2476,18 +2028,21 @@ async function loadSystemStats() {
     // DB cards
     const db = data.db;
     const dbCards = [];
+    if (db.risponde === false) dbCards.push(sysCard({ label: 'Database', value: 'Non disponibile', sub: 'Il database non ha risposto alla misura: riprova.', status: 'red' }));
+    else {
     dbCards.push(sysCard({
-        label: '🔌 Connessioni attive',
+        label: 'Connessioni attive',
         value: `${db.connections.active} / ${db.connections.max}`,
         sub: `${db.connections.pct}% del limite`,
         pct: db.connections.pct, status: db.connections.status,
     }));
     dbCards.push(sysCard({
-        label: '🗃 Dimensione DB',
+        label: 'Dimensione DB',
         value: fmtBytes(db.size_bytes),
         sub: 'database burgtv',
         status: 'green',
     }));
+    }
     document.getElementById('sys-db-grid').innerHTML = dbCards.join('');
 
     const tables = (db.top_tables || []);
@@ -2506,25 +2061,25 @@ async function loadSystemStats() {
     } else {
         const cfCards = [];
         cfCards.push(sysCard({
-            label: '📥 Richieste 24h',
+            label: 'Richieste 24h',
             value: cf.requests_24h.toLocaleString('it-CH'),
             sub: `cache hit ${cf.cache_hit_pct}%`,
             status: 'green',
         }));
         cfCards.push(sysCard({
-            label: '📦 Banda servita 24h',
+            label: 'Banda servita 24h',
             value: fmtBytes(cf.bandwidth_24h_bytes),
             sub: '',
             status: 'green',
         }));
         cfCards.push(sysCard({
-            label: '👥 Visitatori unici 24h',
+            label: 'Visitatori unici 24h',
             value: cf.unique_visitors_24h.toLocaleString('it-CH'),
             sub: '',
             status: 'green',
         }));
         cfCards.push(sysCard({
-            label: '🛡 Minacce bloccate 24h',
+            label: 'Minacce bloccate 24h',
             value: cf.threats_blocked_24h.toLocaleString('it-CH'),
             sub: 'da Cloudflare WAF',
             status: cf.threats_blocked_24h > 1000 ? 'yellow' : 'green',
@@ -2537,8 +2092,8 @@ async function loadSystemStats() {
 (function () {
     if (session && myEmail) {
         // Validate session is still alive; otherwise back to login.
-        api('admin/me', { session_token: session }).then(({ok}) => {
-            if (ok) showPanel();
+        api('admin/me', { session_token: session }).then(({ok, status}) => {
+            if (ok || status !== 401) showPanel();   // server muto: la sessione resta, ogni scheda ha il suo "Riprova"
             else { resetSession(); showLogin(); maybeShowPasskeyRow(); }
         });
     } else {
@@ -2547,212 +2102,12 @@ async function loadSystemStats() {
     }
 })();
 
-// ===== v1.2.0 Security Panel =====
-let secOffset = 0;
-const SEC_PAGE = 50;
-const SEV_COLOR = { critical:'#dc2626', high:'#ef4444', medium:'#f59e0b', low:'#6b7280' };
-
-function getSecPeriod() { return parseInt(document.getElementById('sec-period').value, 10) || 7; }
-
-async function loadSecurity() {
-    clearErr('sec-err');
-    const days = getSecPeriod();
-    document.getElementById('sec-status').textContent = 'Caricamento…';
-    const { ok, data } = await api('admin/security-overview', { session_token: session, days });
-    if (!ok) { err('sec-err', data?.error || 'Errore caricamento overview'); return; }
-    const c = data.cards || {};
-    document.getElementById('sec-c-24h').textContent = c.events_24h ?? 0;
-    document.getElementById('sec-c-7d').textContent  = c.events_7d ?? 0;
-    document.getElementById('sec-c-crit').textContent = c.critical_pending ?? 0;
-    document.getElementById('sec-c-dban').textContent = c.devices_banned ?? 0;
-    document.getElementById('sec-c-ipban').textContent = c.ips_banned ?? 0;
-    document.getElementById('sec-status').textContent = `✓ Aggregato ${days} giorni`;
-    secOffset = 0;
-    await loadSecurityEvents();
-}
-
-async function loadSecurityEvents() {
-    clearErr('sec-err');
-    const body = {
-        session_token: session,
-        days: getSecPeriod(),
-        event_type: document.getElementById('sec-fltype').value || null,
-        severity: document.getElementById('sec-flsev').value || null,
-        only_unresolved: document.getElementById('sec-unres').checked,
-        q: document.getElementById('sec-q').value.trim() || null,
-        offset: secOffset,
-        limit: SEC_PAGE,
-    };
-    const { ok, data } = await api('admin/security-events-list', body);
-    if (!ok) { err('sec-err', data?.error || 'Errore caricamento eventi'); return; }
-    const tb = document.getElementById('sec-tbody');
-    if (!data.rows || data.rows.length === 0) {
-        tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">Nessun evento per i filtri scelti</td></tr>';
-    } else {
-        tb.innerHTML = data.rows.map(r => `<tr>
-            <td style="font-size:12px;color:var(--muted)">${fmtDateTime(r.created_at)}</td>
-            <td style="font-family:monospace">${escapeHtml(r.event_type)}</td>
-            <td><span class="sev-badge" style="background:${SEV_COLOR[r.severity]||'#666'};color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600">${esc(r.severity)}</span></td>
-            <td style="font-family:monospace;font-size:11px">${esc(truncate(r.device_id, 18))}</td>
-            <td style="font-size:12px">${escapeHtml(r.email || '—')}</td>
-            <td style="font-family:monospace;font-size:11px">${escapeHtml(r.ip || '—')}</td>
-            <td>${r.resolved ? '✓' : '⏳'}</td>
-            <td><button type="button" class="secondary" style="width:auto;margin:0;padding:4px 10px;font-size:12px" data-act="openSecEvent" data-id="${esc(r.id)}">Dettagli</button></td>
-        </tr>`).join('');
-    }
-    const total = data.total ?? 0;
-    const from = total === 0 ? 0 : secOffset + 1;
-    const to = Math.min(secOffset + SEC_PAGE, total);
-    const pag = document.getElementById('sec-pagination');
-    pag.innerHTML = `<span style="color:var(--muted)">${from}–${to} di ${total}</span>
-        ${secOffset > 0 ? `<button type="button" class="secondary" style="width:auto;margin:0;padding:6px 12px" onclick="secPagePrev()">‹ Precedente</button>` : ''}
-        ${to < total ? `<button type="button" class="secondary" style="width:auto;margin:0;padding:6px 12px" onclick="secPageNext()">Successivo ›</button>` : ''}`;
-}
-
-function secPagePrev() { secOffset = Math.max(0, secOffset - SEC_PAGE); loadSecurityEvents(); }
-function secPageNext() { secOffset += SEC_PAGE; loadSecurityEvents(); }
-
-ACTIONS.openSecEvent = d => openSecurityEvent(Number(d.id));
-ACTIONS.banDevice = d => banDeviceFromEvent(d.device, Number(d.event));
-ACTIONS.banIp = d => banIpFromEvent(d.ip, Number(d.event));
-ACTIONS.resolveEvent = d => resolveSecurityEvent(Number(d.event));
-ACTIONS.unbanDevice = d => unbanDevice(d.device);
-ACTIONS.unbanIp = d => unbanIp(d.ip);
-async function openSecurityEvent(id) {
-    const { ok, data } = await api('admin/security-event-detail', { session_token: session, id });
-    if (!ok) { alert(data?.error || 'Errore'); return; }
-    const e = data.event;
-    const details = JSON.stringify(e.details, null, 2);
-    const html = `
-        <h3 style="margin-top:0">Evento #${esc(e.id)}</h3>
-        <div style="font-size:13px;line-height:1.7">
-            <div><b>Tipo</b>: <code>${escapeHtml(e.event_type)}</code></div>
-            <div><b>Severity</b>: <span class="sev-badge" style="background:${SEV_COLOR[e.severity]||'#666'};color:#fff;padding:2px 8px;border-radius:4px;font-weight:600">${esc(e.severity)}</span></div>
-            <div><b>Quando</b>: ${fmtDateTime(e.created_at)}</div>
-            ${e.device_id ? `<div><b>Device</b>: <code>${escapeHtml(e.device_id)}</code></div>` : ''}
-            ${e.email ? `<div><b>Email</b>: ${escapeHtml(e.email)}</div>` : ''}
-            ${e.ip ? `<div><b>IP</b>: <code>${escapeHtml(e.ip)}</code> ${e.country?`(${esc(e.country)})`:''}</div>` : ''}
-            ${e.user_agent ? `<div><b>User-Agent</b>: <code style="font-size:11px">${escapeHtml(e.user_agent)}</code></div>` : ''}
-            ${e.resolved ? `<div style="margin-top:8px;color:#10b981"><b>Risolto</b> ${fmtDateTime(e.resolved_at)} da ${escapeHtml(e.resolved_by||'')}${e.notes?` — "${escapeHtml(e.notes)}"`:''}</div>` : ''}
-            <div style="margin-top:12px"><b>Dettagli JSON</b>:<pre style="background:var(--bg3);padding:10px;border-radius:6px;font-size:11px;max-height:200px;overflow:auto">${escapeHtml(details)}</pre></div>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-            ${e.device_id && !e.resolved ? `<button type="button" class="primary" style="width:auto;margin:0;background:#dc2626" data-act="banDevice" data-device="${esc(e.device_id)}" data-event="${esc(e.id)}">Ban device</button>` : ''}
-            ${e.ip && !e.resolved ? `<button type="button" class="primary" style="width:auto;margin:0;background:#dc2626" data-act="banIp" data-ip="${esc(e.ip)}" data-event="${esc(e.id)}">Ban IP</button>` : ''}
-            ${!e.resolved ? `<button type="button" class="secondary" style="width:auto;margin:0" data-act="resolveEvent" data-event="${esc(e.id)}">Marca risolto</button>` : ''}
-            <button type="button" class="secondary" style="width:auto;margin:0;margin-left:auto" onclick="closeModal()">Chiudi</button>
-        </div>`;
-    openModal(html);
-}
-
-async function banDeviceFromEvent(device_id, eventId) {
-    const reason = prompt('Motivo del ban (opzionale):', 'Banned via Security Panel') ?? null;
-    if (reason === null) return;
-    const totpBan = await askTotp('bloccare il dispositivo (toglie il Premium al cliente)');
-    if (!totpBan) return;
-    const { ok, data } = await api('admin/security-action-ban-device', { session_token: session, device_id, reason, totp_code: totpBan });
-    if (!ok) { alert(data?.error || 'Errore'); return; }
-    await api('admin/security-event-resolve', { session_token: session, id: eventId, notes: `Banned device: ${reason}` });
-    alert('Dispositivo bloccato: non ha piu\' il Premium (TV, iPhone e Android) e non puo\' piu\' essere aggiunto a una licenza.');
-    closeModal();
-    loadSecurity();
-}
-
-async function banIpFromEvent(ip, eventId) {
-    const hoursRaw = prompt('Durata del blocco in ore (0 = senza scadenza):', '24');
-    if (hoursRaw === null) return;
-    const hours = parseInt(hoursRaw, 10);
-    if (isNaN(hours) || hours < 0) { alert('Scrivi un numero di ore (0 = senza scadenza)'); return; }
-    const { ok, data } = await api('admin/security-action-ban-ip', { session_token: session, ip, expires_hours: hours });
-    if (!ok) { alert(data?.error || 'Errore'); return; }
-    await api('admin/security-event-resolve', { session_token: session, id: eventId, notes: `Banned IP for ${hours}h` });
-    alert((hours > 0 ? `IP bloccato per ${hours} ore` : 'IP bloccato senza scadenza') + (String(ip).includes(':') ? ' (indirizzo IPv6: bloccata tutta la sua rete /64)' : '') + '. Il pannello admin resta raggiungibile.');
-    closeModal();
-    loadSecurity();
-}
-
-async function resolveSecurityEvent(id) {
-    const notes = prompt('Nota (facoltativa):', '');
-    if (notes === null) return;   // 31/10: Annulla annulla davvero (prima segnava risolto lo stesso)
-    const { ok, data } = await api('admin/security-event-resolve', { session_token: session, id, notes });
-    if (!ok) { alert(data?.error || 'Errore'); return; }
-    closeModal();
-    loadSecurity();
-}
-
-// 31/10: risolvere in blocco (richiesta del titolare: 70 eventi aperti negli ultimi 90 giorni)
-async function resolveSecurityBulk() {
-    const type = (document.getElementById('sec-fltype') || {}).value || '';
-    const ids = type ? [] : Array.from(document.querySelectorAll('#sec-tbody [data-act="resolveEvent"]')).map(b => Number(b.dataset.event)).filter(Boolean);
-    if (!type && !ids.length) { alert('Nessun evento aperto in questa pagina.'); return; }
-    const what = type ? `tutti gli eventi aperti di tipo "${type}"` : `${ids.length} eventi aperti mostrati`;
-    const notes = prompt(`Segnare come risolti ${what}? Nota (facoltativa):`, '');
-    if (notes === null) return;
-    let totpBulk;
-    if (type || ids.length > 20) { totpBulk = await askTotp('segnare come risolti ' + what); if (!totpBulk) return; }
-    const { ok, data } = await api('admin/security-events-resolve-bulk', { session_token: session, ids, event_type: type || undefined, notes, totp_code: totpBulk });
-    if (!ok) { alert(data?.error || 'Errore'); return; }
-    alert(`${data.resolved} eventi segnati come risolti.`);
-    loadSecurity();
-}
-async function openBlacklist() {
-    const { ok, data } = await api('admin/security-blacklist-list', { session_token: session });
-    if (!ok) { alert(data?.error || 'Errore'); return; }
-    const devicesHtml = data.devices.length === 0
-        ? '<p style="color:var(--muted);font-size:13px">Nessun device bannato.</p>'
-        : `<table style="width:100%;font-size:13px;border-collapse:collapse">
-             <tr style="background:var(--bg3)"><th style="text-align:left;padding:6px">Device ID</th><th style="text-align:left;padding:6px">Motivo</th><th style="text-align:left;padding:6px">Quando</th><th></th></tr>
-             ${data.devices.map(d => `<tr><td style="padding:6px;font-family:monospace;font-size:11px">${esc(truncate(d.device_id,18))}</td><td style="padding:6px">${escapeHtml(d.reason||'')}</td><td style="padding:6px;color:var(--muted);font-size:11px">${fmtDateTime(d.banned_at)}</td><td style="padding:6px"><button type="button" class="secondary" style="width:auto;margin:0;padding:4px 10px;font-size:11px" data-act="unbanDevice" data-device="${esc(d.device_id)}">Sblocca</button></td></tr>`).join('')}
-           </table>`;
-    const ipsHtml = data.ips.length === 0
-        ? '<p style="color:var(--muted);font-size:13px">Nessun IP bannato.</p>'
-        : `<table style="width:100%;font-size:13px;border-collapse:collapse">
-             <tr style="background:var(--bg3)"><th style="text-align:left;padding:6px">IP</th><th style="text-align:left;padding:6px">Motivo</th><th style="text-align:left;padding:6px">Scade</th><th></th></tr>
-             ${data.ips.map(d => `<tr><td style="padding:6px;font-family:monospace">${escapeHtml(d.ip)}${d.scaduto ? ' <span class="tag">scaduto</span>' : ''}</td><td style="padding:6px">${escapeHtml(d.reason||'')}</td><td style="padding:6px;color:var(--muted);font-size:11px">${d.expires_at?fmtDateTime(d.expires_at):'permanente'}</td><td style="padding:6px"><button type="button" class="secondary" style="width:auto;margin:0;padding:4px 10px;font-size:11px" data-act="unbanIp" data-ip="${esc(d.ip)}">Sblocca</button></td></tr>`).join('')}
-           </table>`;
-    openModal(`<h3 style="margin-top:0">🚫 Blacklist</h3>
-        <h4 style="margin-top:16px;font-size:14px">Device bannati (${data.devices.length})</h4>${devicesHtml}
-        <h4 style="margin-top:20px;font-size:14px">IP bannati (${data.ips.length})</h4>${ipsHtml}
-        <div style="margin-top:16px;text-align:right"><button type="button" class="secondary" style="width:auto;margin:0" onclick="closeModal()">Chiudi</button></div>`);
-}
-
-async function unbanDevice(device_id) {
-    if (!await askConfirm({ title: 'Sblocca dispositivo', text: 'Sbloccare questo dispositivo?', ok: 'Sblocca' })) return;
-    const { ok, data } = await api('admin/security-unban', { session_token: session, device_id });
-    if (!ok) { alert(data?.error || 'Errore'); return; }
-    const who = (data.previous_customers || []).join(', ');
-    alert(who ? `Dispositivo sbloccato. Prima del blocco era di: ${who}. Per ridargli il Premium aggiungilo dalla scheda del cliente o fagli rifare l'accesso.`
-              : 'Dispositivo sbloccato. Non risulta a quale cliente apparteneva: se serve, riaggiungilo dalla scheda del cliente.');
-    openBlacklist();
-}
-
-async function unbanIp(ip) {
-    if (!await askConfirm({ title: 'Sblocca IP', text: 'Sbloccare questo IP?', ok: 'Sblocca' })) return;
-    const { ok, data } = await api('admin/security-unban', { session_token: session, ip });
-    if (!ok) { alert(data?.error || 'Errore'); return; }
-    openBlacklist();
-}
-
-
 // ===== 04/11 Premium e ban solidi =====
-// Ban cliente: niente Premium su TV, telefoni Android e iPhone collegati all'email; non puo' accedere, aggiungere
-// dispositivi ne' pagare. Non cancella dati e non annulla Stripe (per quello: "Annulla abbonamento Stripe").
-async function udBanAccount() {
-    const email = currentUserEmail;
-    const reason = await askInput({ title: 'Ban cliente', text: `${email}: niente Premium su TV, telefoni e iPhone collegati; non puo' accedere ne' pagare. Il cliente vede solo "Il Premium non e' disponibile per questo account". Motivo (resta nel registro, il cliente non lo vede):`,
-        validate: v => v.length >= 5 ? null : 'Scrivi il motivo (almeno 5 caratteri)' });
-    if (!reason) return;
-    const totp = await askTotp('bannare ' + email); if (!totp) return;
-    const { ok, data } = await api('admin/premium-ban-account', { session_token: session, email, reason, totp_code: totp });
-    if (!ok) { err('ud-err', data.error || 'Errore'); return; }
-    const o = document.getElementById('ud-ok'); o.textContent = 'Cliente bannato: le app lo vedono al prossimo controllo (entro un minuto). L\'abbonamento Stripe NON e\' stato annullato.'; o.classList.add('show');
-    udShowBan(email);
-}
 async function unbanAccount(email, after) {
     if (!await askConfirm({ title: 'Sblocca cliente', text: `Sbloccare ${email}? Il Premium torna su tutti i suoi dispositivi.`, ok: 'Sblocca' })) return;
     const totp = await askTotp('sbloccare ' + email); if (!totp) return;
     const { ok, data } = await api('admin/premium-unban-account', { session_token: session, email, totp_code: totp });
-    if (!ok) { alert(data.error || 'Errore'); return; }
+    if (!ok) { avviso(data.error || 'Errore'); return; }
     if (after) after();
 }
 async function banAppleTx() {
@@ -2763,15 +2118,15 @@ async function banAppleTx() {
     if (!reason) return;
     const totp = await askTotp('bannare l\'acquisto Apple ' + tx); if (!totp) return;
     const { ok, data } = await api('admin/premium-ban-apple', { session_token: session, original_transaction_id: tx, reason, totp_code: totp });
-    if (!ok) { alert(data.error || 'Errore'); return; }
-    alert(`Acquisto bannato: ${data.devices} iPhone collegati perdono il Premium al prossimo controllo.`);
+    if (!ok) { avviso(data.error || 'Errore'); return; }
+    avviso(`Acquisto bannato: ${data.devices} iPhone collegati perdono il Premium al prossimo controllo.`);
     openPremiumBans();
 }
 async function unbanAppleTx(tx) {
     if (!await askConfirm({ title: 'Sblocca acquisto Apple', text: `Sbloccare l'acquisto Apple ${tx}?`, ok: 'Sblocca' })) return;
     const totp = await askTotp('sbloccare l\'acquisto Apple ' + tx); if (!totp) return;
     const { ok, data } = await api('admin/premium-unban-apple', { session_token: session, original_transaction_id: tx, totp_code: totp });
-    if (!ok) { alert(data.error || 'Errore'); return; }
+    if (!ok) { avviso(data.error || 'Errore'); return; }
     openPremiumBans();
 }
 async function grantTvBind(known) {
@@ -2782,11 +2137,11 @@ async function grantTvBind(known) {
     const { ok, status, data } = await api('admin/premium-tv-grant', { session_token: session, legacy_device_id: legacy, totp_code: totp });
     // REVISIONE 2 04/11: TV vecchia gia' passata alla TV aggiornata -> si propone "Annulla migrazione"
     if (status === 409 && data.code === 'already_migrated') {
-        if (await askConfirm({ title: 'TV gia\' aggiornata', text: `${data.error}.\n\nAggiornata il ${fmtDateTime(data.migrated_at)} (licenza di ${data.email || '?'}, ${MIG_HOW[data.how] || data.how}). Annullare la migrazione?`, ok: 'Annulla la migrazione', cancel: 'Chiudi', danger: true })) await undoMigration(data.migration_id, data.email);
+        if (await askConfirm({ title: 'TV gia\' aggiornata', text: `${data.error}.\n\nAggiornata il ${dataOra(data.migrated_at)} (licenza di ${data.email || '?'}, ${MIG_HOW[data.how] || data.how}). Annullare la migrazione?`, ok: 'Annulla la migrazione', cancel: 'Chiudi', danger: true })) await undoMigration(data.migration_id, data.email);
         return;
     }
-    if (!ok) { alert(data.error || 'Errore'); return; }
-    alert(`Permesso dato per 24 ore (licenza di ${data.email}). Ora il cliente apre la TV aggiornata.`);
+    if (!ok) { avviso(data.error || 'Errore'); return; }
+    avviso(`Permesso dato per 24 ore (licenza di ${data.email}). Ora il cliente apre la TV aggiornata.`);
     if (!known) openPremiumBans();
 }
 // REVISIONE 2 04/11: "Annulla migrazione": la TV vecchia torna nella licenza (stesso posto), la TV aggiornata viene
@@ -2803,8 +2158,8 @@ async function undoMigration(id, email) {
     const grant = choice === 'si';
     const totp = await askTotp('annullare la migrazione'); if (!totp) return;
     const { ok, data } = await api('admin/premium-tv-migration-undo', { session_token: session, migration_id: id, reason, grant, totp_code: totp });
-    if (!ok) { alert(data.error || 'Errore'); return; }
-    alert(`Migrazione annullata${data.email ? ' (licenza di ' + data.email + ')' : ''}.${data.grant ? ' Permesso di 24 ore dato.' : ''}`);
+    if (!ok) { avviso(data.error || 'Errore'); return; }
+    avviso(`Migrazione annullata${data.email ? ' (licenza di ' + data.email + ')' : ''}.${data.grant ? ' Permesso di 24 ore dato.' : ''}`);
     openPremiumBans();
 }
 const PCFG = { legacy_tv_until: 'TV e Android vecchi (verify-license): dopo questa data niente Premium, serve l\'aggiornamento',
@@ -2813,14 +2168,14 @@ async function setPremiumDate(key) {
     const v = await askInput({ title: 'Data', text: PCFG[key] + '. Lascia vuoto per togliere la data.', type: 'date',
         validate: x => !x || /^\d{4}-\d{2}-\d{2}$/.test(x) ? null : 'Data non valida' });
     if (v === null) return;
-    const value = v ? new Date(v + 'T00:00:00').toISOString() : '';
+    const value = v ? inizioGiorno(v).toISOString() : '';
     const totp = await askTotp(v ? 'impostare la data ' + v : 'togliere la data'); if (!totp) return;
     let r = await api('admin/premium-config-set', { session_token: session, key, value, totp_code: totp });
     if (r.status === 409 && r.data.code === 'confirm_soon') {
         if (!await askConfirm({ title: 'Data entro 24 ore', text: 'La data e\' entro 24 ore: da quel momento le app vecchie perdono il Premium. Confermi?', ok: 'Confermo la data', danger: true })) return;
         r = await api('admin/premium-config-set', { session_token: session, key, value, totp_code: totp, confirm_soon: true });
     }
-    if (!r.ok) { alert(r.data.error || 'Errore'); return; }
+    if (!r.ok) { avviso(r.data.error || 'Errore'); return; }
     openPremiumBans();
 }
 // 05/11: stile delle tabelle della finestra Premium e ban (una volta). Desktop: tabella; telefono (<= 640px): schede.
@@ -2850,26 +2205,26 @@ function pbStyle() {
 }
 async function openPremiumBans() {
     const { ok, data } = await api('admin/premium-bans-list', { session_token: session });
-    if (!ok) { alert(data?.error || 'Errore'); return; }
+    if (!ok) { avviso(data?.error || 'Errore'); return; }
     pbStyle();
     // 05/11: tabelle "pbt": su schermo stretto (telefono) ogni riga diventa una scheda con l'etichetta accanto al valore
     const th = t => `<th>${t}</th>`, td = (t, st = '', l = '') => `<td${l ? ` data-l="${esc(l)}"` : ' class="pbt-act"'} style="${st}">${t}</td>`;
     const small = 'width:auto;margin:0;padding:4px 10px;font-size:11px';
     const acc = (data.accounts || []).length ? `<table class="pbt"><tr class="pbt-h">${th('Email')}${th('Motivo')}${th('Quando')}<th></th></tr>
-        ${data.accounts.map(a => `<tr>${td(esc(a.email) + (a.scaduto ? ' <span class="tag">scaduto</span>' : ''), 'overflow-wrap:anywhere', 'Email')}${td(esc(a.reason || ''), '', 'Motivo')}${td(esc(fmtDateTime(a.banned_at)), 'color:var(--muted);font-size:11px;white-space:nowrap', 'Quando')}${td(`<button type="button" class="secondary" style="${small}" data-act="unbanAccount" data-email="${esc(a.email)}">Sblocca</button>`)}</tr>`).join('')}</table>`
+        ${data.accounts.map(a => `<tr>${td(esc(a.email) + (a.scaduto ? ' <span class="tag">scaduto</span>' : ''), 'overflow-wrap:anywhere', 'Email')}${td(esc(a.reason || ''), '', 'Motivo')}${td(esc(dataOra(a.banned_at)), 'color:var(--muted);font-size:11px;white-space:nowrap', 'Quando')}${td(`<button type="button" class="secondary" style="${small}" data-act="unbanAccount" data-email="${esc(a.email)}">Sblocca</button>`)}</tr>`).join('')}</table>`
         : '<p style="color:var(--muted);font-size:13px">Nessun cliente bannato. Per bannare: scheda del cliente, "Ban cliente".</p>';
     const apple = (data.apple || []).length ? `<table class="pbt"><tr class="pbt-h">${th('Acquisto')}${th('Motivo')}${th('iPhone')}<th></th></tr>
         ${data.apple.map(a => `<tr>${td(esc(a.original_transaction_id), 'font-family:monospace;font-size:12px', 'Acquisto')}${td(esc(a.reason || ''), '', 'Motivo')}${td(esc(a.iphone), '', 'iPhone')}${td(`<button type="button" class="secondary" style="${small}" data-act="unbanApple" data-tx="${esc(a.original_transaction_id)}">Sblocca</button>`)}</tr>`).join('')}</table>`
         : '<p style="color:var(--muted);font-size:13px">Nessun acquisto Apple bannato.</p>';
-    const grants = (data.grants || []).length ? data.grants.map(g => `<div style="font-size:12px;overflow-wrap:anywhere;margin:2px 0">${esc(g.legacy_device_id)} · ${esc(g.email || '')} · ${g.used_at ? 'usato ' + esc(fmtDateTime(g.used_at)) : (new Date(g.expires_at) < new Date() ? 'scaduto' : 'valido fino ' + esc(fmtDateTime(g.expires_at)))} · da ${esc(g.granted_by || '')}</div>`).join('') : '<p style="color:var(--muted);font-size:13px">Nessun permesso.</p>';
+    const grants = (data.grants || []).length ? data.grants.map(g => `<div style="font-size:12px;overflow-wrap:anywhere;margin:2px 0">${esc(g.legacy_device_id)} · ${esc(g.email || '')} · ${g.used_at ? 'usato ' + esc(dataOra(g.used_at)) : (new Date(g.expires_at) < new Date() ? 'scaduto' : 'valido fino ' + esc(dataOra(g.expires_at)))} · da ${esc(g.granted_by || '')}</div>`).join('') : '<p style="color:var(--muted);font-size:13px">Nessun permesso.</p>';
     const migs = (data.migrations || []).length ? `<table class="pbt"><tr class="pbt-h">${th('TV vecchia')}${th('Cliente')}${th('Come')}${th('Quando')}<th></th></tr>
-        ${data.migrations.map(m => `<tr>${td('…' + esc(String(m.legacy_device_id || '').slice(-6)), 'font-family:monospace;font-size:12px;white-space:nowrap', 'TV vecchia')}${td(esc(m.email || ''), 'overflow-wrap:anywhere', 'Cliente')}${td(esc(MIG_HOW[m.how] || m.how), 'font-size:11px', 'Come')}${td(esc(fmtDateTime(m.migrated_at)), 'color:var(--muted);font-size:11px;white-space:nowrap', 'Quando')}${td((m.conflict_at && !m.undone_at ? `<span class="tag err" title="Dopo la migrazione senza accesso la TV vecchia era ancora attiva, o un'altra TV ha riprovato con lo stesso codice (${esc(fmtDateTime(m.conflict_at))}): forse non e' stato il cliente" style="display:inline-block;margin:0 6px 4px 0">TV vecchia ancora attiva</span>` : '') + (m.undone_at ? `<span class="tag">annullata</span>` : `<button type="button" class="danger" style="${small}" data-act="undoMigration" data-id="${esc(m.id)}" data-email="${esc(m.email || '')}">Annulla migrazione</button>`))}</tr>`).join('')}</table>`
+        ${data.migrations.map(m => `<tr>${td('…' + esc(String(m.legacy_device_id || '').slice(-6)), 'font-family:monospace;font-size:12px;white-space:nowrap', 'TV vecchia')}${td(esc(m.email || ''), 'overflow-wrap:anywhere', 'Cliente')}${td(esc(MIG_HOW[m.how] || m.how), 'font-size:11px', 'Come')}${td(esc(dataOra(m.migrated_at)), 'color:var(--muted);font-size:11px;white-space:nowrap', 'Quando')}${td((m.conflict_at && !m.undone_at ? `<span class="tag err" title="Dopo la migrazione senza accesso la TV vecchia era ancora attiva, o un'altra TV ha riprovato con lo stesso codice (${esc(dataOra(m.conflict_at))}): forse non e' stato il cliente" style="display:inline-block;margin:0 6px 4px 0">TV vecchia ancora attiva</span>` : '') + (m.undone_at ? `<span class="tag">annullata</span>` : `<button type="button" class="danger" style="${small}" data-act="undoMigration" data-id="${esc(m.id)}" data-email="${esc(m.email || '')}">Annulla migrazione</button>`))}</tr>`).join('')}</table>`
         : '<p style="color:var(--muted);font-size:13px">Nessuna TV aggiornata finora.</p>';
     // REVISIONE 2b 04/11: e-mail ai clienti (solo eventi sospetti) di oggi e tetto giornaliero del piano Resend
     const nt = data.notices || {};
-    const notices = `<div id="pb-notices" style="font-size:13px;margin:6px 0">${nt.disabled ? 'E-mail ai clienti <strong>spente</strong> (NOTIFY_DEVICE_CHANGES=0).' : `E-mail ai clienti oggi (solo eventi sospetti): <strong>${esc(nt.tried ?? 0)}</strong> su ${esc(nt.cap ?? 40)}`}${nt.capped ? ` · <span class="tag err">tetto raggiunto: ${esc(nt.capped)} non inviate</span> <span style="color:var(--muted);font-size:11px">(ultima ${esc(fmtDateTime(nt.last_capped_at))}): se succede spesso serve il piano Resend a pagamento</span>` : ''}</div>`;
+    const notices = `<div id="pb-notices" style="font-size:13px;margin:6px 0">${nt.disabled ? 'E-mail ai clienti <strong>spente</strong> (NOTIFY_DEVICE_CHANGES=0).' : `E-mail ai clienti oggi (solo eventi sospetti): <strong>${esc(nt.tried ?? 0)}</strong> su ${esc(nt.cap ?? 40)}`}${nt.capped ? ` · <span class="tag err">tetto raggiunto: ${esc(nt.capped)} non inviate</span> <span style="color:var(--muted);font-size:11px">(ultima ${esc(dataOra(nt.last_capped_at))}): se succede spesso serve il piano Resend a pagamento</span>` : ''}</div>`;
     const cfg = Object.fromEntries((data.config || []).map(c => [c.key, c]));
-    const dates = Object.keys(PCFG).map(k => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px"><div style="flex:1">${esc(PCFG[k])}: <strong>${cfg[k] && cfg[k].value ? esc(fmtDateTime(cfg[k].value)) : 'nessuna data'}</strong></div><button type="button" class="secondary" style="${small}" onclick="setPremiumDate('${k}')">Cambia</button></div>`).join('');
+    const dates = Object.keys(PCFG).map(k => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px"><div style="flex:1">${esc(PCFG[k])}: <strong>${cfg[k] && cfg[k].value ? esc(dataOra(cfg[k].value)) : 'nessuna data'}</strong></div><button type="button" class="secondary" style="${small}" onclick="setPremiumDate('${k}')">Cambia</button></div>`).join('');
     openModal(`<h3 style="margin-top:0">Premium e ban</h3>
         <h4 style="margin-top:16px;font-size:14px">Clienti bannati (${(data.accounts || []).length})</h4>${acc}
         <h4 style="margin-top:20px;font-size:14px">Acquisti Apple bannati (${(data.apple || []).length})</h4>${apple}
@@ -2901,8 +2256,8 @@ async function newGiftIos() {
     if (!reason) return;
     const totp = await askTotp('regalare il Premium al dispositivo ' + code); if (!totp) return;
     const r = await api('admin/gift-ios-create', { session_token: session, support_code: code, days: Number(days), reason, totp_code: totp });
-    if (!r.ok) { alert(r.data.error || 'Errore'); return; }
-    alert(`Regalo fatto per ${r.data.support_code} (${r.data.transaction_id}). Il dispositivo ha il Premium al prossimo controllo dell'app (riaprirla).`);
+    if (!r.ok) { avviso(r.data.error || 'Errore'); return; }
+    avviso(`Regalo fatto per ${r.data.support_code} (${r.data.transaction_id}). Il dispositivo ha il Premium al prossimo controllo dell'app (riaprirla).`);
     openGiftIos();
 }
 async function revokeGiftIos(tx) {
@@ -2910,7 +2265,7 @@ async function revokeGiftIos(tx) {
     if (!reason) return;
     const totp = await askTotp('revocare il regalo ' + tx); if (!totp) return;
     const { ok, data } = await api('admin/gift-ios-revoke', { session_token: session, transaction_id: tx, reason, totp_code: totp });
-    if (!ok) { alert(data.error || 'Errore'); return; }
+    if (!ok) { avviso(data.error || 'Errore'); return; }
     openGiftIos();
 }
 // 13/11 pacchetto 12 (SPEC v1.8.6): il regalo vale anche per la sincronizzazione. Sotto lo stato: impronta della chiave
@@ -2918,7 +2273,7 @@ async function revokeGiftIos(tx) {
 // "Sposta il posto" (revisione 13/11): conferma nella pagina (niente finestra del browser) con il CODICE DELLA CHIAVE del cliente,
 // poi motivo e 2FA. Il server lega il posto direttamente a quella chiave; senza codice il posto resta com'e'.
 const GIFT_SEAT_ACT = new Set(['legato', 'registrato', 'non_in_uso']);
-function giftDay(d) { return d ? zh(d + 'T12:00:00Z', false) : ''; }
+function giftDay(d) { return d ? dataIt(d) : ''; }
 function normKeyCode(v) { const c = String(v || '').trim().toUpperCase(); return /^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/.test(c) ? c : null; }
 // revisione 13/11: chiavi candidate (rifiutate, al massimo 5) con il giorno in cui sono comparse: una chiave estranea si nota
 function giftCandHtml(s) {
@@ -2967,14 +2322,14 @@ ACTIONS.giftSeatGo = d => giftSeatGo(d.tx);
 ACTIONS.giftSeatNo = () => { const b = document.getElementById('gift-seat-box'); if (b) b.innerHTML = ''; };
 async function openGiftIos(flash = '') {
     const { ok, data } = await api('admin/gift-ios-list', { session_token: session });
-    if (!ok) { alert(data?.error || 'Errore'); return; }
+    if (!ok) { avviso(data?.error || 'Errore'); return; }
     pbStyle();
     const th = t => `<th>${t}</th>`, td = (t, st = '', l = '') => `<td${l ? ` data-l="${esc(l)}"` : ' class="pbt-act"'} style="${st}">${t}</td>`;
     const small = 'width:auto;margin:0;padding:4px 10px;font-size:11px';
     const stato = g => g.is_revoked ? '<span class="tag">revocato</span>' : g.attivo ? '<span class="tag" style="background:rgba(16,185,129,.2);color:var(--success)">attivo</span>' : '<span class="tag">scaduto</span>';
     const okSeats = data.sync_seats_ok === undefined ? null : data.sync_seats_ok;   // undefined = server senza pacchetto 12
     const list = (data.gifts || []).length ? `<table class="pbt"><tr class="pbt-h">${th('Codice')}${th('Durata')}${th('Stato')}${th('Motivo')}${th('Quando')}<th></th></tr>
-        ${data.gifts.map(g => `<tr>${td(`<div><span style="white-space:nowrap">${esc(g.support_code || '')}</span>${g.manual ? `<div style="font-size:10px;color:var(--muted);overflow-wrap:anywhere">a mano: ${esc(g.device_id || '')}</div>` : ''}</div>`, 'font-family:monospace;font-size:12px', 'Codice')}${td(g.expiry_date ? 'fino al ' + esc(fmtDateTime(g.expiry_date)) : 'a vita', 'font-size:12px', 'Durata')}${td(okSeats !== null ? `<div>${stato(g)}<div style="margin-top:6px;font-size:12px;overflow-wrap:anywhere"><div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.03em">Sincronizzazione</div>${giftSeatHtml(g.sync_seat, okSeats)}</div></div>` : stato(g), '', 'Stato')}${td(esc(g.reason || (String(g.tx).startsWith('GIFT-P-') ? '' : 'inserito a mano')), 'overflow-wrap:anywhere', 'Motivo')}${td(esc(g.created_at ? fmtDateTime(g.created_at) : ''), 'color:var(--muted);font-size:11px;white-space:nowrap', 'Quando')}${td((g.is_revoked ? '' : `<button type="button" class="danger" style="${small}" data-act="giftRevoke" data-tx="${esc(g.tx)}">Revoca</button>`) + (g.sync_seat && GIFT_SEAT_ACT.has(g.sync_seat.stato) ? ` <button type="button" class="secondary" style="${small};margin-top:4px" data-act="giftSeatAsk" data-tx="${esc(g.tx)}" data-imp="${esc(g.sync_seat.impronta || '')}">Sposta il posto</button>` : ''))}</tr>`).join('')}</table>`
+        ${data.gifts.map(g => `<tr>${td(`<div><span style="white-space:nowrap">${esc(g.support_code || '')}</span>${g.manual ? `<div style="font-size:10px;color:var(--muted);overflow-wrap:anywhere">a mano: ${esc(g.device_id || '')}</div>` : ''}</div>`, 'font-family:monospace;font-size:12px', 'Codice')}${td(g.expiry_date ? 'fino al ' + esc(dataOra(g.expiry_date)) : 'a vita', 'font-size:12px', 'Durata')}${td(okSeats !== null ? `<div>${stato(g)}<div style="margin-top:6px;font-size:12px;overflow-wrap:anywhere"><div style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.03em">Sincronizzazione</div>${giftSeatHtml(g.sync_seat, okSeats)}</div></div>` : stato(g), '', 'Stato')}${td(esc(g.reason || (String(g.tx).startsWith('GIFT-P-') ? '' : 'inserito a mano')), 'overflow-wrap:anywhere', 'Motivo')}${td(esc(g.created_at ? dataOra(g.created_at) : ''), 'color:var(--muted);font-size:11px;white-space:nowrap', 'Quando')}${td((g.is_revoked ? '' : `<button type="button" class="danger" style="${small}" data-act="giftRevoke" data-tx="${esc(g.tx)}">Revoca</button>`) + (g.sync_seat && GIFT_SEAT_ACT.has(g.sync_seat.stato) ? ` <button type="button" class="secondary" style="${small};margin-top:4px" data-act="giftSeatAsk" data-tx="${esc(g.tx)}" data-imp="${esc(g.sync_seat.impronta || '')}">Sposta il posto</button>` : ''))}</tr>`).join('')}</table>`
         : '<p style="color:var(--muted);font-size:13px">Nessun regalo.</p>';
     openModal(`<h3 style="margin-top:0">Regali iOS (iPhone e Apple TV)</h3>
         <p style="font-size:13px;margin:6px 0">Premium senza acquisto per un singolo dispositivo, indicato con il codice per il supporto mostrato dall'app. Ogni azione chiede il codice 2FA e finisce nel Log. Oggi: <strong id="gift-today">${esc(data.today ?? 0)}</strong> su ${esc(data.per_day ?? 10)}.</p>
@@ -3005,18 +2360,18 @@ async function supportLookup() {
     const p = parseSupportInput(v);
     const totp = await askTotp('cercare il codice ' + (p.code || '…' + p.old)); if (!totp) return;
     const { ok, data } = await api('admin/support-lookup', { session_token: session, code: p.code, old: p.old, totp_code: totp });
-    if (!ok) { alert(data.error || 'Errore'); return; }
+    if (!ok) { avviso(data.error || 'Errore'); return; }
     pbStyle();
     const td = (t, st = '', l = '') => `<td${l ? ` data-l="${esc(l)}"` : ' class="pbt-act"'} style="${st}">${t}</td>`;
     const yes = (b, okTxt = 'si', noTxt = 'no') => b ? `<span class="tag" style="background:rgba(16,185,129,.2);color:var(--success)">${okTxt}</span>` : `<span class="tag">${noTxt}</span>`;
-    const lic = l => l ? `${esc(l.email || '?')} · ${esc(l.type || '')} · ${esc(l.status || '')}${l.expires_at ? ' · fino al ' + esc(fmtDateTime(l.expires_at)) : ''} · ${esc(l.devices)} dispositivi${l.banned ? ' · <span class="tag err">cliente bannato</span>' : ''}` : '<span style="color:var(--muted)">nessuna licenza</span>';
+    const lic = l => l ? `${esc(l.email || '?')} · ${esc(l.type || '')} · ${esc(l.status || '')}${l.expires_at ? ' · fino al ' + esc(dataOra(l.expires_at)) : ''} · ${esc(l.devices)} dispositivi${l.banned ? ' · <span class="tag err">cliente bannato</span>' : ''}` : '<span style="color:var(--muted)">nessuna licenza</span>';
     const row = x => {
         let extra = '';
-        if (x.platform === 'ios') extra = `${td(x.source ? esc(x.source) + (x.expires_at ? ' fino al ' + esc(fmtDateTime(x.expires_at)) : '') : '—', '', 'Fonte')}${td((x.gifts || []).map(g => esc(g.tx) + (g.revoked ? ' (revocato)' : '')).join('<br>') || '—', 'font-size:11px;overflow-wrap:anywhere', 'Regali')}${td(x.trial ? 'prova fino al ' + esc(fmtDateTime(x.trial.ends)) : '—', 'font-size:12px', 'Prova')}`;
-        else if (x.platform === 'tv_vecchia_migrata') extra = `${td(esc(x.migrated_to || ''), 'font-family:monospace', 'TV nuova')}${td(esc(MIG_HOW[x.how] || x.how || '') + ' · ' + esc(fmtDateTime(x.migrated_at)), 'font-size:12px', 'Come')}${td(x.undone_at ? '<span class="tag">annullata</span>' : x.conflict_at ? '<span class="tag err">TV vecchia ancora attiva</span>' : '—', '', 'Stato')}`;
+        if (x.platform === 'ios') extra = `${td(x.source ? esc(x.source) + (x.expires_at ? ' fino al ' + esc(dataOra(x.expires_at)) : '') : '—', '', 'Fonte')}${td((x.gifts || []).map(g => esc(g.tx) + (g.revoked ? ' (revocato)' : '')).join('<br>') || '—', 'font-size:11px;overflow-wrap:anywhere', 'Regali')}${td(x.trial ? 'prova fino al ' + esc(dataOra(x.trial.ends)) : '—', 'font-size:12px', 'Prova')}`;
+        else if (x.platform === 'tv_vecchia_migrata') extra = `${td(esc(x.migrated_to || ''), 'font-family:monospace', 'TV nuova')}${td(esc(MIG_HOW[x.how] || x.how || '') + ' · ' + esc(dataOra(x.migrated_at)), 'font-size:12px', 'Come')}${td(x.undone_at ? '<span class="tag">annullata</span>' : x.conflict_at ? '<span class="tag err">TV vecchia ancora attiva</span>' : '—', '', 'Stato')}`;
         else extra = `${td(lic(x.license), 'overflow-wrap:anywhere;font-size:12px', 'Licenza')}${x.platform === 'tv' && x.migration ? td(esc(MIG_HOW[x.migration.how] || x.migration.how) + (x.migration.conflict_at ? ' · <span class="tag err">TV vecchia ancora attiva</span>' : ''), 'font-size:12px', 'Migrazione') : ''}${x.key_pending ? td('<span class="tag warn">chiave nuova in attesa (reinstallazione o copia)</span>', '', 'Chiave') : ''}`;
         const ban = x.banned_device || x.banned_purchase ? td(`<span class="tag err">${x.banned_device ? 'dispositivo bannato' : ''}${x.banned_device && x.banned_purchase ? ' · ' : ''}${x.banned_purchase ? 'acquisto Apple bannato' : ''}</span>`, '', 'Ban') : '';
-        return `<tr>${td(esc(PLAT[x.platform] || x.platform), 'font-weight:600', 'Piattaforma')}${td(esc(x.support_code || ''), 'font-family:monospace;white-space:nowrap', 'Codice')}${x.platform === 'tv_vecchia_migrata' ? '' : td(yes(x.premium, 'Premium', 'niente Premium'), '', 'Premium')}${td(esc(x.last_seen_at ? fmtDateTime(x.last_seen_at) : '—') + (x.app_version ? ' · app ' + esc(x.app_version) : ''), 'font-size:12px;color:var(--muted)', 'Ultimo contatto')}${extra}${ban}</tr>`;
+        return `<tr>${td(esc(PLAT[x.platform] || x.platform), 'font-weight:600', 'Piattaforma')}${td(esc(x.support_code || ''), 'font-family:monospace;white-space:nowrap', 'Codice')}${x.platform === 'tv_vecchia_migrata' ? '' : td(yes(x.premium, 'Premium', 'niente Premium'), '', 'Premium')}${td(esc(x.last_seen_at ? dataOra(x.last_seen_at) : '—') + (x.app_version ? ' · app ' + esc(x.app_version) : ''), 'font-size:12px;color:var(--muted)', 'Ultimo contatto')}${extra}${ban}</tr>`;
     };
     const res = data.results || [];
     openModal(`<h3 style="margin-top:0">Codice ${esc(data.code || '')}${data.old ? ' · vecchio …' + esc(data.old) : ''}</h3>
@@ -3056,14 +2411,14 @@ function brStima(s) {
         ? `Le copie piu' vecchie di ${s.notti_regime} notti spariscono da sole e il database non cresce: lo spazio si ferma intorno a ${brSize(s.regime_byte)}.`
         : 'Lo spazio usato non cresce: le copie vecchie spariscono quando arrivano le nuove.' };
     if (s.stato === 'superato') return { value: 'Gia\' superati', sub: 'Lo spazio usato e\' oltre i 10 GB gratuiti: si paga la parte in piu\'.' };
-    if (!reg) return { value: zh(s.data + 'T12:00:00Z', false), sub: `Tra circa ${s.giorni} giorni, se continua a crescere di ${brSize(s.crescita_byte_giorno)} al giorno (calcolo su ${s.giorni_di_dati} giorni di misure).` };
+    if (!reg) return { value: dataIt(s.data), sub: `Tra circa ${s.giorni} giorni, se continua a crescere di ${brSize(s.crescita_byte_giorno)} al giorno (calcolo su ${s.giorni_di_dati} giorni di misure).` };
     const misure = `(calcolo su ${s.giorni_di_dati} giorni di misure)`;
     const sub = s.conservazione_da_controllare != null
         ? `Tra circa ${s.giorni} giorni. Stima da controllare: il bucket non tiene 31 notti come previsto (vedi Spazio a regime) ${misure}.`
         : s.a_regime
         ? `Tra circa ${s.giorni} giorni. Le copie vecchie spariscono da sole: lo spazio cresce solo perche' cresce il database, circa ${brSize(s.crescita_byte_giorno)} al giorno ${misure}.`
         : `Tra circa ${s.giorni} giorni. Stima provvisoria: nel primo mese lo spazio sale di una notte intera al giorno; dopo, le copie vecchie spariranno da sole e lo spazio crescera' solo quanto cresce il database, circa ${brSize(s.crescita_byte_giorno)} al giorno ${misure}.`;
-    return { value: zh(s.data + 'T12:00:00Z', false), sub };
+    return { value: dataIt(s.data), sub };
 }
 function brRegime(s) {
     if (!s || s.regime_byte == null) return '';
@@ -3146,14 +2501,15 @@ function brRender(d) {
     if (b) note.push('Spazio misurato il ' + zh(b.quando) + '.');
     if (d.controllo && d.controllo.in_ritardo) note.push('Attenzione: il controllo automatico non aggiorna lo stato da piu\' di 3 ore (il cron sul server potrebbe essere fermo).');
     document.getElementById('br-nota').textContent = note.join(' ');
-    document.getElementById('br-agg').textContent = 'aggiornato ' + new Date().toLocaleTimeString('it-CH');
+    document.getElementById('br-agg').textContent = 'aggiornato ' + oraIt(new Date(), true);
 }
 async function brLoad() {
     const errEl = document.getElementById('br-err');
     const { ok, status, data } = await api('admin/backup-status', { session_token: session });
     if (!ok) {
-        errEl.textContent = status === 404 ? 'Il server non ha ancora il pacchetto 11 (stato del backup R2).' : (data?.error || 'Errore') + ` (HTTP ${status})`;
+        errEl.textContent = status === 404 ? 'Il server non ha ancora il pacchetto 11 (stato del backup R2).' : data.error;
         errEl.classList.add('show');
+        document.getElementById('br-agg').textContent = 'non aggiornato';
         return;
     }
     errEl.classList.remove('show');
@@ -3171,16 +2527,18 @@ const SY_ACT = { sync_lookup: 'Ricerca', sync_revoke_pending: 'Revoca in attesa'
 const SY_BY = { support: 'codice supporto', email: 'email', apple: 'transazione Apple', group: 'ID gruppo' };
 let syLast = null;          // { body, label } dell'ultima ricerca
 let syGroups = [];
+let syAmb = false, sySeats = 0;   // A13: il server conta TUTTI i posti con quel codice, anche quelli senza gruppo
 let syMatches = null;       // ricerca per codice supporto: posti trovati [{source, groups}] (server pacchetto 8)
 const SY_SRC = { apple_trial: 'Prova Apple (iPhone, iPad, Apple TV)', android_tv: 'TV Android', android_phone: 'Telefono/tablet Android' };
 // solo lettura quando la ricerca e' per codice supporto (regola del revisore 12/11)
 function syReadOnly() { return !!(syLast && syLast.support_code); }
 function syAmbiguous() {
     if (!syReadOnly()) return false;
+    if (syAmb) return true;
     if (Array.isArray(syMatches)) return syMatches.length > 1;
     return syGroups.length > 1;            // server senza "matches": piu' di un gruppo = da trattare come ambiguo
 }
-function syDay(d) { return d == null ? '—' : new Date(d * 86400000).toLocaleDateString('it-CH', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' }); }
+function syDay(d) { return d == null ? '—' : dataIt(new Date(d * 86400000).toISOString().split('T')[0]); }   // numero del giorno UTC: calendario, non istante
 function syShort(id) { return id ? '…' + String(id).slice(-6) : '—'; }
 function syKB(n) { return n < 1048576 ? Math.max(1, Math.round((n || 0) / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
 function syMsg(okText, errText) {
@@ -3210,6 +2568,7 @@ async function syLookup(ev, again) {
     if (!ok) { syMsg('', status === 404 && data.error === 'Not found' ? 'Il server non ha ancora le rotte della sincronizzazione (pacchetto non installato).' : (data.error || 'Errore') + ` (HTTP ${status})`); return false; }
     syLast = q; syGroups = Array.isArray(data.groups) ? data.groups : [];
     syMatches = Array.isArray(data.matches) ? data.matches : null;
+    syAmb = data.ambiguous === true; sySeats = Number(data.seats_found) || 0;
     syMsg(`${syGroups.length} grupp${syGroups.length === 1 ? 'o' : 'i'} per ${q.label}.`, '');
     syRender(); syLoadLog();
     return false;
@@ -3221,9 +2580,10 @@ function syRender() {
     if (!syGroups.length) { el.innerHTML = '<p style="font-size:13px;margin:8px 0">Nessun gruppo. Con l\'email si vedono solo i gruppi dove la licenza ha una voce attiva (non uscita, Premium negli ultimi 90 giorni); con il codice supporto anche quelli dove il dispositivo e\' uscito.</p>'; return; }
     let head = '';
     if (syReadOnly()) {
-        const n = Array.isArray(syMatches) ? syMatches.length : syGroups.length;
+        const n = Math.max(sySeats, Array.isArray(syMatches) ? syMatches.length : syGroups.length);
+        const senza = Array.isArray(syMatches) ? n - syMatches.length : 0;
         head = syAmbiguous()
-            ? `<div class="err show" role="alert" style="display:block"><strong>Codice ambiguo:</strong> ${esc(syLast.support_code)} corrisponde a ${esc(n)} ${Array.isArray(syMatches) ? 'posti' : 'gruppi'} diversi${Array.isArray(syMatches) ? ' (' + syMatches.map(m => esc(SY_SRC[m.source] || m.source)).join(', ') + ')' : ''}. Non si sa quale sia il cliente: nessuna azione da qui. Cerca per email della licenza, transazione Apple o ID gruppo confermato dal cliente.</div>`
+            ? `<div class="err show" role="alert" style="display:block"><strong>Codice ambiguo:</strong> ${esc(syLast.support_code)} corrisponde a ${esc(n)} ${Array.isArray(syMatches) ? 'posti' : 'gruppi'} diversi${Array.isArray(syMatches) ? ' (' + syMatches.map(m => esc(SY_SRC[m.source] || m.source)).join(', ') + ')' : ''}. ${senza > 0 ? `${senza === 1 ? 'Uno non ha' : senza + ' non hanno'} nessun gruppo: il gruppo qui sotto puo\' essere di un ESTRANEO. ` : ''}Non si sa quale sia il cliente: nessuna azione da qui. Cerca per email della licenza, transazione Apple o ID gruppo confermato dal cliente.</div>`
             : `<div class="field-hint" style="margin:0 0 10px;color:var(--warn)">Ricerca per codice supporto: solo lettura. Per agire cerca per email della licenza, transazione Apple o ID gruppo.</div>`;
     }
     el.innerHTML = head + `<div style="text-align:right;margin-bottom:8px"><button type="button" class="secondary small" data-act="syAgain">Ricarica dal server (2FA)</button></div>` + syGroups.map(syGroupHtml).join('');
@@ -3333,23 +2693,13 @@ async function syLoadLog(group) {
     }).join('')}</table></div>`;
 }
 
-// Helpers used by security panel (define if missing)
-if (typeof fmtDateTime !== 'function') {
-    window.fmtDateTime = function(d) { const dt = new Date(d); return dt.toLocaleString('it-IT', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); };
-}
-if (typeof truncate !== 'function') {
-    window.truncate = function(s, n) { if (!s) return '—'; return s.length <= n ? s : s.slice(0, n) + '…'; };
-}
-if (typeof escapeHtml !== 'function') {
-    window.escapeHtml = function(s) { if (s == null) return ''; return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); };
-}
 if (typeof openModal !== 'function') {
     window.openModal = function(html) {
         let m = document.getElementById('sec-modal-overlay');
         if (!m) {
             m = document.createElement('div');
             m.id = 'sec-modal-overlay';
-            m.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px';
+            m.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:2500;padding:20px';
             m.onclick = e => { if (e.target === m) closeModal(); };
             document.body.appendChild(m);
         }

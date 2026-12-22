@@ -1,5 +1,5 @@
 // BurgTV pannello admin — scheda E-MAIL (17/12/2026; 19/12 solo Resend). File a parte per non far crescere index.html:
-// crea da solo la voce nel menu e il riquadro, usa api(), session, esc() e zh() del pannello (sessione admin con 2FA,
+// crea da solo la voce nel menu e il riquadro, usa api(), session, esc() e dataOra() del pannello (sessione admin con 2FA,
 // rotta admin/email-stats). Mostra: inviate oggi (su 100) e nel mese (su 3.000) con barra e percentuale (giallo
 // dall'80%, rosso al 100%), stato del servizio, quando si azzerano i contatori, avvisi in coda e e-mail non partite,
 // il consiglio "passare ad Amazon SES", gli ultimi errori (senza indirizzi ne' codici) e i tetti anti-spreco.
@@ -64,10 +64,10 @@
     function n(x) {   // 3.000
         return String(Math.round(Number(x || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     }
-    // ore svizzere come nel resto del pannello (zh() di index.html), qualunque sia il fuso del browser
+    // ore svizzere come nel resto del pannello (js/orari.js), qualunque sia il fuso del browser
     function ora(iso) {
         try {
-            return typeof zh === 'function' ? zh(iso) : new Date(iso).toLocaleString('it-CH', { timeZone: 'Europe/Zurich' });
+            return dataOra(iso);
         } catch (e) {
             return '';
         }
@@ -172,7 +172,7 @@
         err.classList.remove('show');
         var d = r.data;
         var sv = d.servizi || [];
-        document.getElementById('em-agg').textContent = 'aggiornato ' + new Date(d.aggiornato).toLocaleTimeString('it-CH', { timeZone: 'Europe/Zurich' });
+        document.getElementById('em-agg').textContent = 'aggiornato ' + oraIt(d.aggiornato, true);
         document.getElementById('em-avviso').innerHTML = avviso(d);
         document.getElementById('em-servizi').innerHTML = sv.map(function (s) {
             return scheda(s, d.attivo, sv.length);
