@@ -1,12 +1,12 @@
-// ===== 12/11 Sincronizzazione cifrata =====
+// Sincronizzazione cifrata: ricerca, scheda del gruppo e azioni. Il registro sta in sync-registro.js.
 // Rotte admin/sync-* (SPEC_BTVSYNC1 12.5): sessione admin + codice 2FA a OGNI chiamata (anche la ricerca), motivo
 // obbligatorio per le azioni, registro admin_log senza dati dei dispositivi. Dopo un'azione la scheda si aggiorna in
 // locale (una nuova ricerca chiederebbe un altro codice 2FA): "Ricarica dal server" ripete l'ultima ricerca.
 const SY_PLAT = { androidtv: 'Android TV', firetv: 'Fire TV', googletv: 'Google TV', android: 'Telefono/tablet Android', ios: 'iPhone', ipados: 'iPad', macos: 'Mac', tvos: 'Apple TV' };
 const SY_ENT = { android: 'Licenza Android', android_gift: 'Regalo Android', apple: 'Acquisto Apple', apple_trial: 'Prova Apple' };
-const SY_ACT = { sync_lookup: 'Ricerca', sync_revoke_pending: 'Revoca in attesa', sync_ban: 'Ban', sync_unban: 'Sblocco', sync_delete: 'Cancellato subito',
-    sync_delete_cancel: 'Cancellazione annullata', sync_seat_key_set: 'Chiave del posto' };
-const SY_BY = { support: 'codice supporto', email: 'email', apple: 'transazione Apple', group: 'ID gruppo' };
+const SY_ACT = { sync_lookup: 'Ricerca', sync_revoke_pending: 'Dispositivo scollegato', sync_ban: 'Gruppo bloccato', sync_unban: 'Gruppo sbloccato', sync_delete: 'Gruppo cancellato',
+    sync_delete_cancel: 'Cancellazione annullata', sync_seat_key_set: 'Chiave nuova registrata' };
+const SY_BY = { support: 'codice', email: 'e-mail', apple: 'acquisto Apple', group: 'gruppo' };
 let syLast = null;          // { body, label } dell'ultima ricerca
 let syGroups = [];
 let syAmb = false, sySeats = 0;   // A13: il server conta TUTTI i posti con quel codice, anche quelli senza gruppo
@@ -24,7 +24,7 @@ function syDay(d) { return d == null ? '—' : dataIt(new Date(d * 86400000).toI
 function syShort(id) { return id ? '…' + String(id).slice(-6) : '—'; }
 function syKB(n) { return n < 1048576 ? Math.max(1, Math.round((n || 0) / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
 function syMsg(okText, errText) {
-    const o = document.getElementById('sy-ok'), e = document.getElementById('sy-err');
+    const o = el('sy-ok'), e = el('sy-err');
     o.textContent = okText || ''; o.classList.toggle('show', !!okText);
     e.textContent = errText || ''; e.classList.toggle('show', !!errText);
 }
@@ -32,22 +32,21 @@ function syParseSupport(v) { const p = parseSupportInput(v); return p && p.code 
 function syDetect(by, v) {
     const t = String(v || '').trim();
     if (!t) return null;
-    if (by === 'email' || (by === 'auto' && t.includes('@'))) return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t) && t.length <= 320 ? { email: t, label: 'email ' + t } : null;
-    if (by === 'tx' || (by === 'auto' && /^\d{9,32}$/.test(t))) return /^\d{1,32}$/.test(t) ? { transaction_id: t, label: 'transazione Apple ' + t } : null;
-    if (by === 'support' || (by === 'auto' && syParseSupport(t))) { const c = syParseSupport(t); return c ? { support_code: c, label: 'codice supporto ' + c } : null; }
+    if (by === 'email' || (by === 'auto' && t.includes('@'))) return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t) && t.length <= 320 ? { email: t, label: 'e-mail ' + t } : null;
+    if (by === 'tx' || (by === 'auto' && /^\d{9,32}$/.test(t))) return /^\d{1,32}$/.test(t) ? { transaction_id: t, label: 'acquisto Apple ' + t } : null;
+    if (by === 'support' || (by === 'auto' && syParseSupport(t))) { const c = syParseSupport(t); return c ? { support_code: c, label: 'codice ' + c } : null; }
     if (by === 'group' || by === 'auto') return /^[A-Za-z0-9_-]{22}$/.test(t) ? { group_id: t, label: 'gruppo ' + syShort(t) } : null;
     return null;
 }
-async function syLookup(ev, again) {
-    if (ev) ev.preventDefault();
-    let q = again ? syLast : syDetect(document.getElementById('sy-by').value, document.getElementById('sy-q').value);
-    if (!q) { syMsg('', 'Valore non riconosciuto: codice supporto XXXX-XXXX, email, transazione Apple (solo cifre) o ID gruppo (22 caratteri).'); return false; }
+async function syLookup(_, again) {
+    let q = again ? syLast : syDetect(el('sy-by').value, el('sy-q').value);
+    if (!q) { syMsg('', 'Non riconosco quello che hai scritto: serve un codice XXXX-XXXX, un\'e-mail, un numero di acquisto Apple (solo cifre) o un codice di gruppo (22 caratteri).'); return false; }
     const totp = await askTotp('cercare per ' + q.label); if (!totp) return false;
     const body = { ...q }; delete body.label;
-    const btn = document.getElementById('sy-go'); btn.disabled = true;
+    const btn = el('sy-go'); btn.disabled = true; syMsg('', ''); el('sy-results').innerHTML = caricando(3);
     const { ok, status, data } = await api('admin/sync-lookup', { session_token: session, ...body, totp_code: totp });
     btn.disabled = false;
-    if (!ok) { syMsg('', status === 404 && data.error === 'Not found' ? 'Il server non ha ancora le rotte della sincronizzazione (pacchetto non installato).' : (data.error || 'Errore') + ` (HTTP ${status})`); return false; }
+    if (!ok) { el('sy-results').innerHTML = ''; syMsg('', status === 404 && data.error === 'Not found' ? 'Il server non sa ancora cercare la sincronizzazione.' : data.error); return false; }
     syLast = q; syGroups = Array.isArray(data.groups) ? data.groups : [];
     syMatches = Array.isArray(data.matches) ? data.matches : null;
     syAmb = data.ambiguous === true; sySeats = Number(data.seats_found) || 0;
@@ -56,121 +55,56 @@ async function syLookup(ev, again) {
     return false;
 }
 function syRender() {
-    pbStyle();
-    const el = document.getElementById('sy-results');
-    if (!syLast) { el.innerHTML = ''; return; }
-    if (!syGroups.length) { el.innerHTML = '<p style="font-size:13px;margin:8px 0">Nessun gruppo. Con l\'email si vedono solo i gruppi dove la licenza ha una voce attiva (non uscita, Premium negli ultimi 90 giorni); con il codice supporto anche quelli dove il dispositivo e\' uscito.</p>'; return; }
+    const box = el('sy-results'), email = syLast && syLast.email ? `<p style="margin-top:12px"><a class="b s" href="#cliente" data-act="openUser" data-email="${esc(syLast.email)}">Apri la scheda di ${esc(syLast.email)}</a></p>` : '';
+    if (!syLast) { box.innerHTML = ''; return; }
+    if (!syGroups.length) { box.innerHTML = email + vuoto('Nessun gruppo di sincronizzazione', 'Con l\'e-mail e con l\'acquisto si vedono solo i gruppi con un dispositivo attivo e Premium negli ultimi 90 giorni. Con il codice anche quelli dove il dispositivo è uscito.', '', 'cerca'); return; }
     let head = '';
     if (syReadOnly()) {
-        const n = Math.max(sySeats, Array.isArray(syMatches) ? syMatches.length : syGroups.length);
-        const senza = Array.isArray(syMatches) ? n - syMatches.length : 0;
-        head = syAmbiguous()
-            ? `<div class="err show" role="alert" style="display:block"><strong>Codice ambiguo:</strong> ${esc(syLast.support_code)} corrisponde a ${esc(n)} ${Array.isArray(syMatches) ? 'posti' : 'gruppi'} diversi${Array.isArray(syMatches) ? ' (' + syMatches.map(m => esc(SY_SRC[m.source] || m.source)).join(', ') + ')' : ''}. ${senza > 0 ? `${senza === 1 ? 'Uno non ha' : senza + ' non hanno'} nessun gruppo: il gruppo qui sotto puo\' essere di un ESTRANEO. ` : ''}Non si sa quale sia il cliente: nessuna azione da qui. Cerca per email della licenza, transazione Apple o ID gruppo confermato dal cliente.</div>`
-            : `<div class="field-hint" style="margin:0 0 10px;color:var(--warn)">Ricerca per codice supporto: solo lettura. Per agire cerca per email della licenza, transazione Apple o ID gruppo.</div>`;
+        const n = Math.max(sySeats, Array.isArray(syMatches) ? syMatches.length : syGroups.length), senza = Array.isArray(syMatches) ? n - syMatches.length : 0;
+        head = syAmbiguous() ? nota('er', `<b>Codice ambiguo.</b> ${esc(syLast.support_code)} corrisponde a ${esc(n)} ${Array.isArray(syMatches) ? 'posti' : 'gruppi'} diversi${Array.isArray(syMatches) && syMatches.length ? ' (' + syMatches.map(m => esc(SY_SRC[m.source] || m.source)).join(', ') + ')' : ''}. ${senza > 0 ? `${senza === 1 ? 'Uno non ha' : senza + ' non hanno'} nessun gruppo: il gruppo qui sotto può essere di un ESTRANEO. ` : ''}Non si sa quale sia il cliente: nessuna azione da qui. Cerca con l'e-mail della licenza, l'acquisto Apple o il codice del gruppo confermato dal cliente.`)
+            : nota('in', 'Con il solo codice si guarda e basta. Per agire cerca con l\'e-mail della licenza, l\'acquisto Apple o il codice del gruppo.');
     }
-    el.innerHTML = head + `<div style="text-align:right;margin-bottom:8px"><button type="button" class="secondary small" data-act="syAgain">Ricarica dal server (2FA)</button></div>` + syGroups.map(syGroupHtml).join('');
+    box.innerHTML = `<div style="margin-top:12px">${head}</div>${email}${syGroups.map(syGroupHtml).join('')}<p style="margin-top:10px"><button type="button" class="link" data-act="syAgain">Rileggi dal server (altro codice di sicurezza)</button></p>`;
 }
 function syGroupHtml(g) {
-    const devs = g.devices || [];
-    const byKey = Object.fromEntries(devs.map(d => [d.key_id, d]));
-    const tags = [];
-    if (g.banned) tags.push(`<span class="tag err">bannato${g.ban_reason ? ': ' + esc(g.ban_reason) : ''}</span>`);
-    if (g.delete_after) tags.push(`<span class="tag err">cancellazione il ${esc(zh(g.delete_after))}</span>`);
-    if (g.revoke_requested_day != null) tags.push(`<span class="tag warn">revoca in attesa dal ${esc(syDay(g.revoke_requested_day))}</span>`);
-    if (g.no_premium_since != null) tags.push(`<span class="tag">senza Premium dal ${esc(syDay(g.no_premium_since))}</span>`);
-    if (!tags.length) tags.push('<span class="tag success">attivo</span>');
-    const td = (t, l, st = '') => `<td data-l="${esc(l)}" style="${st}">${t}</td>`;
-    const rows = devs.map(d => {
-        const state = d.revoked ? '<span class="tag">revocato</span>' : d.left ? '<span class="tag">uscito</span>' : d.revoke_pending ? '<span class="tag warn">revoca in attesa</span>' : '<span class="tag success">attivo</span>';
-        const adder = d.added_by === undefined ? '' : d.added_by === null ? 'fondatore' : byKey[d.added_by] ? 'da ' + esc(SY_PLAT[byKey[d.added_by].platform] || byKey[d.added_by].platform) + ' ' + esc(syShort(d.added_by)) : 'da ' + esc(syShort(d.added_by));
-        const ent = d.revoked || d.left ? (d.ent_kind ? esc(SY_ENT[d.ent_kind] || d.ent_kind) : '—') : d.ent_kind ? `${esc(SY_ENT[d.ent_kind] || d.ent_kind)} · ${d.premium ? '<span class="tag success">Premium</span>' : '<span class="tag">scaduto</span>'}` : '<span class="tag">nessuno</span>';
-        const act = !syReadOnly() && !d.revoked && !d.left && !d.revoke_pending ? `<button type="button" class="danger small" data-act="syRevoke" data-g="${esc(g.group_id)}" data-k="${esc(d.key_id)}">Revoca in attesa</button>` : '';
-        return `<tr>${td(`<strong>${esc(SY_PLAT[d.platform] || d.platform)}</strong> <span style="font-family:monospace;color:var(--muted)">${esc(syShort(d.key_id))}</span>`, 'Dispositivo')}${td(esc(d.app_version || '—'), 'App')}${td(esc(syDay(d.added_day)) + (adder ? ' · ' + adder : ''), 'Aggiunto', 'font-size:12px')}${td(esc(syDay(d.last_seen_day)), 'Ultimo accesso', 'font-size:12px')}${td(state, 'Stato')}${td(ent, 'Diritto', 'font-size:12px')}<td class="pbt-act">${act}</td></tr>`;
-    }).join('');
-    const gid = esc(g.group_id);
-    return `<div class="sys-section" data-group="${gid}">
-        <h3 style="flex-wrap:wrap">Gruppo <span style="font-family:monospace;font-size:13px;overflow-wrap:anywhere;user-select:all">${gid}</span></h3>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${tags.join('')}</div>
-        ${syReadOnly() ? `<div style="font-size:13px;margin-bottom:6px">Fonte del codice: ${(Array.isArray(g.sources) && g.sources.length) ? g.sources.map(x => `<span class="tag warn">${esc(SY_SRC[x] || x)}</span>`).join(' ') : '<span class="tag">non indicata dal server</span>'}</div>` : ''}
-        <div style="font-size:13px;color:var(--muted);margin-bottom:12px;line-height:1.6">Creato ${esc(syDay(g.created_day))} · ultima attività ${esc(syDay(g.last_activity_day))} · epoca ${esc(g.epoch)} · ${esc(syKB(g.bytes_used))} di 3 MB · ${esc(g.records)} record</div>
-        <div class="table-wrap"><table class="pbt"><tr class="pbt-h"><th>Dispositivo</th><th>App</th><th>Aggiunto</th><th>Ultimo accesso</th><th>Stato</th><th>Diritto</th><th></th></tr>${rows}</table></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-            ${syReadOnly() ? '' : `${g.banned ? `<button type="button" class="secondary small" data-act="syUnban" data-g="${gid}">Sblocca</button>` : `<button type="button" class="danger small" data-act="syBan" data-g="${gid}">Ban del gruppo</button>`}
-            ${g.delete_after ? `<button type="button" class="secondary small" data-act="syDelCancel" data-g="${gid}">Annulla cancellazione</button>` : ''}
-            <button type="button" class="danger small" data-act="syDelete" data-g="${gid}">Cancella subito</button>`}
-            <button type="button" class="secondary small" data-act="syGroupLog" data-g="${gid}">Registro del gruppo</button>
-        </div>
-    </div>`;
+    const devs = g.devices || [], byKey = Object.fromEntries(devs.map(d => [d.key_id, d])), gid = esc(g.group_id), agisce = !syReadOnly(), nome = d => `${SY_PLAT[d.platform] || d.platform} ${syShort(d.key_id)}`, st = [];
+    if (g.banned) st.push(stato('er', 'Bloccato' + (g.ban_reason ? ': ' + esc(g.ban_reason) : '')));
+    if (g.delete_after) st.push(stato('er', 'Si cancella il ' + esc(dataOra(g.delete_after))));
+    if (g.revoke_requested_day != null) st.push(stato('av', 'Scollegamento in attesa dal ' + esc(syDay(g.revoke_requested_day))));
+    if (g.no_premium_since != null) st.push(stato('ne', 'Senza Premium dal ' + esc(syDay(g.no_premium_since))));
+    const riga = d => {
+        const s = d.revoked ? 'scollegato' : d.left ? 'uscito' : d.revoke_pending ? 'scollegamento in attesa' : '', vivo = !d.revoked && !d.left;
+        const da = d.added_by === undefined ? '' : d.added_by === null ? 'ha creato il gruppo' : 'aggiunto da ' + (byKey[d.added_by] ? nome(byKey[d.added_by]) : syShort(d.added_by));
+        const dir = d.ent_kind ? (SY_ENT[d.ent_kind] || d.ent_kind) + (vivo ? (d.premium ? ', Premium' : ', scaduto') : '') : vivo ? 'nessun diritto' : '';
+        return `<li class="az">${ic(/android$|^ios$|ipados/.test(d.platform || '') ? 'tel' : 'disp')}<div class="corpo"><b>${esc(SY_PLAT[d.platform] || d.platform)}</b> <span class="cod m">${esc(syShort(d.key_id))}</span>${s ? ` <span class="tag">${s}</span>` : ''}<small>${esc([d.app_version && 'versione ' + d.app_version, 'usato il ' + syDay(d.last_seen_day), 'dal ' + syDay(d.added_day), da, dir].filter(Boolean).join(' · '))}</small></div>${agisce && vivo && !d.revoke_pending ? `<button type="button" class="b s d" data-act="syRevoke" data-g="${gid}" data-k="${esc(d.key_id)}" data-n="${esc(nome(d))}">Scollega</button>` : ''}</li>`;
+    };
+    return `<div class="gruppo-s" data-group="${gid}"><h3>Gruppo di sincronizzazione</h3><p>${st.join(' ') || stato('ok', 'Attivo')}</p>${agisce ? '' : `<p>Trovato come: ${(g.sources || []).map(x => esc(SY_SRC[x] || x)).join(', ') || 'non indicato dal server'}</p>`}
+        ${devs.length ? `<ul class="voci">${devs.map(riga).join('')}</ul>` : '<p class="m">Nessun dispositivo.</p>'}
+        <small>Creato il ${esc(syDay(g.created_day))} · ultima attività ${esc(syDay(g.last_activity_day))} · ${esc(syKB(g.bytes_used))} di 3 MB · ${esc(g.records)} voci · chiave numero ${esc(g.epoch)} · codice del gruppo <span class="cod" style="user-select:all">${gid}</span></small>
+        <div class="azioni">${agisce ? `${g.banned ? `<button type="button" class="b s" data-act="syUnban" data-g="${gid}">Sblocca gruppo</button>` : `<button type="button" class="b s d" data-act="syBan" data-g="${gid}">Blocca gruppo</button>`}${g.delete_after ? `<button type="button" class="b s" data-act="syDelCancel" data-g="${gid}">Annulla la cancellazione</button>` : ''}<button type="button" class="b s d" data-act="syDelete" data-g="${gid}">Cancella subito</button>` : ''}<button type="button" class="b s" data-act="syGroupLog" data-g="${gid}">Registro del gruppo</button></div></div>`;
 }
-async function syReason(title, text) {
-    return askInput({ title, text: text + ' Scrivi il motivo (senza dati personali): resta nel registro.', placeholder: 'Motivo',
-        validate: v => v.length < 3 ? 'Motivo obbligatorio (almeno 3 caratteri)' : v.length > 500 ? 'Al massimo 500 caratteri' : null });
-}
-// Azione sul gruppo: motivo -> 2FA -> chiamata -> aggiornamento locale della scheda
-async function syAction(route, g, title, text, what, apply, extra = {}) {
-    if (syReadOnly()) { syMsg('', 'Con il solo codice supporto si guarda, non si agisce: cerca per email, transazione Apple o ID gruppo.'); return; }
-    const reason = await syReason(title, text); if (!reason) return;
-    const totp = await askTotp(what); if (!totp) return;
-    const { ok, status, data } = await api(route, { session_token: session, group_id: g, ...extra, reason, totp_code: totp });
-    if (!ok) { syMsg('', (data.error || 'Errore') + ` (HTTP ${status})`); return; }
-    const grp = syGroups.find(x => x.group_id === g);
-    if (grp) apply(grp);
-    syMsg(title + ': fatto.', '');
-    syRender(); syLoadLog();
+/** Azione sul gruppo: spiegazione, motivo e codice in una finestra; poi la scheda si aggiorna in locale (rileggere chiederebbe un altro codice) */
+async function syAction(route, g, spiega, fatto_, apply, extra = {}) {
+    if (syReadOnly()) { syMsg('', 'Con il solo codice si guarda e basta: cerca con l\'e-mail, l\'acquisto Apple o il codice del gruppo.'); return; }
+    const r = await azione({ testo: 'Gruppo ' + syShort(g), ...spiega, campi: [MOTIVO('senza dati personali', 3)], fai: v => api(route, { session_token: session, group_id: g, ...extra, reason: v.reason, totp_code: v.totp_code }, NIENTE_RICHIESTA) });
+    if (!r) return;
+    const grp = syGroups.find(x => x.group_id === g); if (grp) apply(grp);
+    syRender(); syMsg(fatto_, ''); syLoadLog();
 }
 ACTIONS.syAgain = () => syLookup(null, true);
-ACTIONS.syRevoke = d => syAction('admin/sync-revoke-pending', d.g, 'Revoca in attesa',
-    `Il dispositivo ${syShort(d.k)} viene bloccato subito e nessuno puo' entrare nel gruppo finche' un altro dispositivo non conferma "Cambia chiave".`,
-    'la revoca in attesa', grp => { const x = (grp.devices || []).find(v => v.key_id === d.k); if (x) x.revoke_pending = true; if (grp.revoke_requested_day == null) grp.revoke_requested_day = Math.floor(Date.now() / 86400000); }, { key_id: d.k });
-ACTIONS.syBan = d => syAction('admin/sync-ban', d.g, 'Ban del gruppo', 'Effetto immediato: il gruppo non sincronizza piu\' (uscire e cancellare restano permessi). Senza sblocco i dati si cancellano dopo 30 giorni.',
-    'il ban del gruppo', grp => { grp.banned = true; });
-ACTIONS.syUnban = d => syAction('admin/sync-unban', d.g, 'Sblocco del gruppo', 'Il gruppo torna a sincronizzare subito.', 'lo sblocco del gruppo', grp => { grp.banned = false; grp.ban_reason = null; });
-ACTIONS.syDelCancel = d => syAction('admin/sync-delete-cancel', d.g, 'Annulla cancellazione', 'La cancellazione programmata (7 giorni) viene annullata.', 'annullare la cancellazione', grp => { grp.delete_after = null; });
-ACTIONS.syDelete = async d => {
-    if (!await askConfirm({ title: 'Cancellazione immediata', text: 'Cancellare SUBITO tutti i dati del gruppo ' + syShort(d.g) + ' dal server? Non si torna indietro. I dati sui dispositivi restano.', ok: 'Cancella subito', danger: true })) return;
-    syAction('admin/sync-delete', d.g, 'Cancellazione immediata', 'I dati cifrati del gruppo vengono cancellati ora dal server.', 'cancellare subito il gruppo',
-        () => { syGroups = syGroups.filter(x => x.group_id !== d.g); });
-};
-ACTIONS.syGroupLog = d => syLoadLog(d.g);
+ACTIONS.syRevoke = d => syAction('admin/sync-revoke-pending', d.g, { titolo: 'Scollegare questo dispositivo?', testo: d.n, succede: ['Viene bloccato subito', 'Nessuno può entrare nel gruppo finché un altro dispositivo non conferma "Cambia chiave"'], resta: ['I dati già salvati sul dispositivo'], ok: 'Scollega', pericolo: true }, 'Dispositivo scollegato. Ora un altro dispositivo del cliente deve confermare "Cambia chiave".',
+    grp => { const x = (grp.devices || []).find(v => v.key_id === d.k); if (x) x.revoke_pending = true; if (grp.revoke_requested_day == null) grp.revoke_requested_day = Math.floor(Date.now() / 86400000); }, { key_id: d.k });
+ACTIONS.syBan = d => syAction('admin/sync-ban', d.g, { titolo: 'Bloccare questo gruppo?', succede: ['Non sincronizza più, da subito', 'Senza sblocco i dati sul server si cancellano dopo 30 giorni'], resta: ['I dati sui dispositivi', 'Il cliente può ancora uscire dal gruppo o cancellarlo'], ok: 'Blocca gruppo', pericolo: true }, 'Gruppo bloccato.', grp => { grp.banned = true; });
+ACTIONS.syUnban = d => syAction('admin/sync-unban', d.g, { titolo: 'Sbloccare questo gruppo?', succede: ['Torna a sincronizzare subito'], ok: 'Sblocca gruppo' }, 'Gruppo sbloccato.', grp => { grp.banned = false; grp.ban_reason = null; });
+ACTIONS.syDelCancel = d => syAction('admin/sync-delete-cancel', d.g, { titolo: 'Annullare la cancellazione?', succede: ['Il gruppo resta: la cancellazione programmata (7 giorni) non parte più'], ok: 'Annulla la cancellazione' }, 'Cancellazione annullata: il gruppo resta.', grp => { grp.delete_after = null; });
+ACTIONS.syDelete = d => syAction('admin/sync-delete', d.g, { titolo: 'Cancellare subito questo gruppo?', succede: ['Tutti i dati del gruppo spariscono dal server, adesso', 'Non si può tornare indietro'], resta: ['I dati salvati sui dispositivi'], ok: 'Cancella subito', pericolo: true }, 'Gruppo cancellato dal server.', () => { syGroups = syGroups.filter(x => x.group_id !== d.g); });
 // P2 (SPEC 14, v1.6 C4): mai un azzeramento. Si registra la chiave NUOVA del cliente, quella col codice che legge nell'app.
+ACTIONS.registraChiave = () => sySeatKey();
 async function sySeatKey() {
-    const sc = await askInput({ title: 'Registra chiave del posto (1/3)', text: 'Codice per il supporto che il cliente legge nella schermata di aiuto dell\'app (iPhone, iPad, Apple TV): XXXX-XXXX.',
-        placeholder: 'XXXX-XXXX', validate: v => syParseSupport(v) ? null : '8 cifre/lettere, come XXXX-XXXX' });
-    if (!sc) return;
-    const kc = await askInput({ title: 'Registra chiave del posto (2/3)', text: 'Codice della chiave, accanto al codice per il supporto: XXXXX-XXXXX. Chiedi al cliente di aprire la schermata di aiuto ADESSO e di leggerlo da li\' (l\'app ripete la prova e la sua chiave torna prima tra i candidati).',
-        placeholder: 'XXXXX-XXXXX', className: 'code enroll',
-        validate: v => /^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/.test(v.trim().toUpperCase()) ? null : '10 caratteri nella forma XXXXX-XXXXX, con il trattino. Le lettere I, L, O, U non esistono nel codice: rileggi con il cliente.' });
-    if (!kc) return;
-    const support = syParseSupport(sc), key = kc.trim().toUpperCase();
-    const reason = await syReason('Registra chiave del posto (3/3)', `Posto ${support}, chiave ${key}.`); if (!reason) return;
-    const totp = await askTotp('registrare la chiave ' + key); if (!totp) return;
-    const { ok, status, data } = await api('admin/sync-seat-reset', { session_token: session, support_code: support, key_code: key, reason, totp_code: totp });
-    if (!ok) { syMsg('', (data.error || 'Errore') + ` (HTTP ${status})`); syLoadLog(); return; }
-    syMsg(`Chiave ${key} registrata per il posto ${support}. Il cliente puo' riprovare dall'app.`, '');
-    syLoadLog();
-}
-async function syLoadLog(group) {
-    const el = document.getElementById('sy-log');
-    document.getElementById('sy-log-filter').textContent = group ? 'Solo il gruppo ' + syShort(group) : '';
-    el.innerHTML = '<p style="font-size:13px">Caricamento…</p>';
-    let rows = [];
-    const calls = group ? [api('admin/log', { session_token: session, q: group, limit: 100 })]
-        : Object.keys(SY_ACT).map(a => api('admin/log', { session_token: session, action: a, limit: 50 }));
-    const res = await Promise.all(calls);
-    const bad = res.find(r => !r.ok);
-    if (bad) { el.innerHTML = `<p style="color:var(--error);font-size:13px">${esc(bad.data.error || 'Errore caricamento registro')} (HTTP ${esc(bad.status)})</p>`; return; }
-    for (const r of res) rows.push(...(r.data.rows || []));
-    rows = rows.filter(r => SY_ACT[r.action]).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 60);
-    if (!rows.length) { el.innerHTML = '<p style="font-size:13px;color:var(--muted)">Nessuna azione registrata.</p>'; return; }
-    pbStyle();
-    const td = (t, l, st = '') => `<td data-l="${esc(l)}" style="${st}">${t}</td>`;
-    el.innerHTML = `<div class="table-wrap"><table class="pbt"><tr class="pbt-h"><th>Quando</th><th>Admin</th><th>Azione</th><th>Oggetto</th><th>Motivo</th><th>Esito</th></tr>${rows.map(r => {
-        const d = (typeof r.details === 'string' ? JSON.parse(r.details) : r.details) || {};
-        const obj = r.action === 'sync_lookup' ? 'per ' + (SY_BY[d.by] || d.by || '?') + (d.support_code ? ' ' + d.support_code : r.target_email ? ' ' + r.target_email : '')
-            : d.group ? 'gruppo ' + syShort(d.group) + (d.key_id ? ' · disp. ' + syShort(d.key_id) : '')
-            : d.support_code ? 'posto ' + d.support_code + (d.key_code ? ' · chiave ' + d.key_code : '')
-            : d.by ? 'per ' + (SY_BY[d.by] || d.by) + (r.target_email ? ' ' + r.target_email : '') : (r.target_email || '—');
-        const outcome = r.action === 'sync_lookup' ? `${esc(d.results ?? 0)} grupp${d.results === 1 ? 'o' : 'i'}` : d.ok ? '<span class="tag success">fatto</span>' : '<span class="tag err">non trovato</span>';
-        return `<tr>${td(esc(zh(r.created_at)), 'Quando', 'white-space:nowrap;font-size:12px')}${td(esc(r.admin_email || ''), 'Admin', 'font-size:12px')}${td(`<span class="tag">${esc(SY_ACT[r.action])}</span>`, 'Azione')}${td(esc(obj), 'Oggetto', 'font-size:12px;font-family:monospace')}${td(esc(d.reason || '—'), 'Motivo', 'font-size:12px')}${td(outcome, 'Esito')}</tr>`;
-    }).join('')}</table></div>`;
+    let posto = '', chiave = '';
+    const r = await azione({ titolo: 'Registra la chiave nuova', testo: 'Quando il cliente ha cambiato iPhone o reinstallato l\'app. Chiedigli di aprire ADESSO la schermata di aiuto e di leggerti i due codici.',
+        campi: [{ nome: 'sc', etichetta: 'Codice per il supporto', segnaposto: 'XXXX-XXXX', valida: v => syParseSupport(v) ? null : 'Il codice per il supporto ha 8 lettere o cifre, come XXXX-XXXX' },
+            { nome: 'kc', etichetta: 'Codice della chiave', segnaposto: 'XXXXX-XXXXX', valida: v => normKeyCode(v) ? null : 'Il codice della chiave ha 10 caratteri, come XXXXX-XXXXX, con il trattino. Le lettere I, L, O, U non esistono: rileggi con il cliente' }, MOTIVO('senza dati personali', 3)], ok: 'Registra',
+        fai: v => { posto = syParseSupport(v.sc); chiave = normKeyCode(v.kc); return api('admin/sync-seat-reset', { session_token: session, support_code: posto, key_code: chiave, reason: v.reason, totp_code: v.totp_code }, NIENTE_RICHIESTA); } });
+    if (r) { fatto(`Chiave ${chiave} registrata per ${posto}. Il cliente può riprovare dall'app.`); syLoadLog(); }
 }

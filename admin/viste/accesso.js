@@ -1,74 +1,50 @@
-document.getElementById('corpo').insertAdjacentHTML('beforeend', `<!-- ==================== LOGIN ==================== -->
-<div class="center" id="screen-login">
-    <div class="card">
-        <div class="logo">
-            <img src="/logo.png" alt="BurgTV">
-            <h1 style="margin-top:8px">BurgTV Admin</h1>
-            <p>Accesso riservato</p>
+// Pagine di accesso: e-mail con Face ID o password, codice di sicurezza, primo accesso.
+document.getElementById('corpo').insertAdjacentHTML('beforeend', `
+<div class="porta" id="screen-login"><div class="riq">
+    <img class="logo" src="/logo.png" alt="BurgTV"><h1>Entra nel pannello</h1>
+    <div class="err" id="login-err" role="alert"></div>
+    <form id="li-form">
+        <label class="c">E-mail<input type="email" id="li-email" required autocomplete="username webauthn" inputmode="email" autocapitalize="none" spellcheck="false"></label>
+        <div id="li-bio-row" class="campi" style="margin:0" hidden>
+            <button type="button" class="b p" id="li-bio-btn">Entra con Face ID o impronta</button>
+            <div class="oppure">oppure con la password</div>
         </div>
-        <div class="err" id="login-err"></div>
-        <div id="li-bio-row" style="display:none;margin-bottom:14px">
-            <input type="email" id="li-bio-email" placeholder="Email" autocomplete="email" style="margin-bottom:8px">
-            <button type="button" id="li-bio-btn" onclick="loginWithPasskey()" style="background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;width:100%;margin-bottom:6px">
-                <span style="font-size:20px"><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-                <span>Accedi con Face ID / Passkey</span>
-            </button>
-            <p style="text-align:center;color:var(--muted);font-size:12px;margin:0">oppure usa email + password</p>
-        </div>
-        <form onsubmit="return doLogin(event)">
-            <input type="email" id="li-email" placeholder="Email" required autocomplete="email">
-            <input type="password" id="li-password" placeholder="Password" required autocomplete="current-password">
-            <button type="submit" id="li-btn">Accedi</button>
-        </form>
-    </div>
-</div>
+        <label class="c">Password<input type="password" id="li-password" required autocomplete="current-password"></label>
+        <button type="submit" class="b" id="li-btn">Entra</button>
+    </form>
+</div></div>
 
-<!-- ==================== SETUP TOTP (first login) ==================== -->
-<div class="center" id="screen-setup" style="display:none">
-    <div class="card">
-        <h1>Attiva 2FA</h1>
-        <p>Scansiona questo QR code con <strong>Google Authenticator</strong>, Authy, 1Password, Bitwarden o qualsiasi app TOTP.</p>
-        <div class="qr-box"><img id="setup-qr" alt="TOTP QR" width="200" height="200"></div>
-        <p style="font-size:12px">Se non riesci a scansionare, inserisci manualmente questa chiave nell'app:</p>
-        <div class="secret-row"><span id="setup-secret"></span></div>
-        <p style="margin-bottom:12px">Quando l'app mostra le 6 cifre, inseriscile qui per confermare:</p>
-        <div class="err" id="setup-err"></div>
-        <form onsubmit="return doSetup(event)">
-            <input type="text" id="setup-code" class="code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required autocomplete="off" inputmode="numeric">
-            <button type="submit" id="setup-btn">Conferma e attiva</button>
-        </form>
-    </div>
-</div>
+<div class="porta" id="screen-totp" hidden><div class="riq">
+    <img class="logo" src="/logo.png" alt="BurgTV"><h1>Codice di sicurezza</h1>
+    <p>Apri l'app dei codici sul telefono e scrivi le 6 cifre per <b id="totp-email"></b>.</p>
+    <form id="totp-form">
+        <div class="err" id="totp-err" role="alert"></div>
+        <label class="c">Codice a 6 cifre<input id="totp-code" class="sei" maxlength="6" placeholder="000000" required autocomplete="one-time-code" inputmode="numeric"></label>
+        <button type="submit" class="b p" id="totp-btn">Continua</button>
+        <button type="button" class="b" id="totp-no">Annulla</button>
+    </form>
+</div></div>
 
-<!-- ==================== CODICE DI ATTIVAZIONE (primo accesso o 2FA azzerato) ==================== -->
-<div class="center" id="screen-enroll" style="display:none">
-    <div class="card">
-        <div class="logo"><img src="/logo.png" alt="BurgTV"></div>
-        <h1>Codice di attivazione</h1>
-        <p>Primo accesso o 2FA azzerato per <strong id="enroll-email"></strong>: serve il codice di attivazione prima di configurare l'app di autenticazione.</p>
-        <form onsubmit="return doEnroll(event)" style="margin-top:14px" novalidate>
-            <label for="enroll-code" style="display:block;font-size:13px;margin-bottom:6px">Codice di attivazione</label>
-            <input type="text" id="enroll-code" class="code enroll" maxlength="11" placeholder="XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-describedby="enroll-hint enroll-err">
-            <p class="field-hint" id="enroll-hint">È il codice nel formato XXXXX-XXXXX ricevuto quando l'account è stato creato o il 2FA azzerato. Non sono le 6 cifre dell'app di autenticazione.</p>
-            <div class="field-err" id="enroll-err" role="alert"></div>
-            <button type="submit" id="enroll-btn">Continua</button>
-            <button type="button" class="secondary" id="enroll-back">Indietro</button>
-        </form>
-    </div>
-</div>
+<div class="porta" id="screen-enroll" hidden><div class="riq">
+    <img class="logo" src="/logo.png" alt="BurgTV"><h1>Codice di attivazione</h1>
+    <p>È il primo accesso di <b id="enroll-email"></b>, oppure i codici di sicurezza sono stati rifatti.</p>
+    <form id="enroll-form" novalidate>
+        <label class="c">Codice di attivazione<input id="enroll-code" class="dieci" maxlength="11" placeholder="XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="enroll-hint"></label>
+        <small id="enroll-hint">Te l'ha dato chi ha creato l'accesso, nel formato XXXXX-XXXXX. Non sono le 6 cifre dell'app dei codici.</small>
+        <div class="err" id="enroll-err" role="alert"></div>
+        <button type="submit" class="b p" id="enroll-btn">Continua</button>
+        <button type="button" class="b" id="enroll-back">Indietro</button>
+    </form>
+</div></div>
 
-<!-- ==================== TOTP (subsequent logins) ==================== -->
-<div class="center" id="screen-totp" style="display:none">
-    <div class="card">
-        <div class="logo"><img src="/logo.png" alt="BurgTV"></div>
-        <h1>Codice 2FA</h1>
-        <p>Apri l'app Authenticator e inserisci le 6 cifre per <strong id="totp-email"></strong></p>
-        <div class="err" id="totp-err" style="margin-top:14px"></div>
-        <form onsubmit="return doTotp(event)" style="margin-top:14px">
-            <input type="text" id="totp-code" class="code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required autocomplete="one-time-code" inputmode="numeric">
-            <button type="submit" id="totp-btn">Verifica</button>
-            <button type="button" class="secondary" onclick="resetSession();showLogin()">Annulla</button>
-        </form>
-    </div>
-</div>
-`);
+<div class="porta" id="screen-setup" hidden><div class="riq">
+    <h1>Collega l'app dei codici</h1>
+    <p>Inquadra questo disegno con Google Authenticator, 1Password, Bitwarden o un'app simile.</p>
+    <div class="qr"><img id="setup-qr" alt="Codice da inquadrare con l'app dei codici" width="200" height="200"></div>
+    <p class="m" style="margin-top:12px">Non riesci a inquadrarlo? Scrivi questa chiave nell'app:</p><p class="cod" id="setup-secret"></p>
+    <form id="setup-form">
+        <div class="err" id="setup-err" role="alert"></div>
+        <label class="c">Le 6 cifre che mostra l'app<input id="setup-code" class="sei" maxlength="6" placeholder="000000" required autocomplete="off" inputmode="numeric"></label>
+        <button type="submit" class="b p" id="setup-btn">Conferma ed entra</button>
+    </form>
+</div></div>`);

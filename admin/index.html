@@ -1,99 +1,84 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it-CH">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="robots" content="noindex,nofollow,noarchive">
-    <title>BurgTV Admin</title>
+    <!-- Nessuno script scritto nella pagina e nessuno da altri siti: un testo malevolo non puo' eseguire codice (piu' stretta di quella del server) -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self'; font-src 'self'; connect-src https://api.burgtv.com; object-src 'none'">
+    <title>BurgTV</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <!-- PWA / Add to Home Screen -->
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-    <meta name="theme-color" content="#B94A8E">
+    <meta name="theme-color" content="#141417">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="BurgTV Admin">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js" integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM" crossorigin="anonymous" defer></script>
-    <script src="vendor/qrcode-generator-1.4.4.js" defer></script>
     <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/schede.css">
-    <link rel="stylesheet" href="css/pannello.css">
+    <link rel="stylesheet" href="css/pezzi.css">
+    <link rel="stylesheet" href="css/pagine.css">
+    <link rel="stylesheet" href="css/telefono.css">
 </head>
 <body>
-
 <div id="corpo"></div>
-<!-- ==================== PANEL ==================== -->
-<div id="screen-panel" style="display:none">
-    <div class="topbar">
-        <div style="display:flex;gap:12px;align-items:center">
-            <img src="/logo.png" style="height:32px"><strong>Admin</strong>
-        </div>
-        <div class="nav">
-            <a id="tab-dashboard" onclick="showTab('dashboard')">Dashboard</a>
-            <a id="tab-users" onclick="showTab('users')">Utenti</a>
-            <a id="tab-activate" onclick="showTab('activate')">Attivazione</a>
-            <a id="tab-analytics" onclick="showTab('analytics')">Analytics</a>
-            <a id="tab-security" onclick="showTab('security')">Sicurezza</a>
-            <a id="tab-system" onclick="showTab('system')">Sistema</a>
-            <a id="tab-admins" onclick="showTab('admins')">Admin</a>
-            <a id="tab-sync" onclick="showTab('sync')">Sincronizzazione</a>
-            <a id="tab-backup" onclick="showTab('backup')">Backup R2</a>
-            <a id="tab-log" onclick="showTab('log')">Log</a>
-            <a id="tab-reports" onclick="showTab('reports')">Segnalazioni</a>
-        </div>
-        <div class="me">
-            <span id="me-email"></span>
-            <button type="button" class="icon-btn" onclick="openChangePassword()" title="Impostazioni / cambia password" aria-label="Impostazioni"><svg class="icona" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
-            <a onclick="doLogout()">Esci</a>
-        </div>
+<div id="screen-panel" hidden>
+    <a class="salta" href="#contenuto" id="salta">Vai al contenuto</a>
+    <div class="tela">
+        <div class="lato"><div class="marca"><img src="/logo.png" alt="BurgTV"></div><nav id="nav" aria-label="Pagine"></nav>
+            <div class="chi"><span id="me-email"></span><br><button class="link" data-act="esci">Esci</button></div></div>
+        <main id="contenuto" tabindex="-1"></main>
     </div>
-
-    <div class="container" id="contenuto">
-    </div>
+    <nav class="basso" id="basso" aria-label="Pagine"></nav>
 </div>
 <div id="corpo-finestre"></div>
+<div id="fatto" class="fatto" role="status"></div>
+<noscript>Il pannello ha bisogno di JavaScript.</noscript>
 
+<!-- prima le pagine, poi i pezzi comuni, poi un modulo per ogni pagina, alla fine l'avvio -->
 <script src="viste/accesso.js"></script>
-<script src="viste/dashboard-utenti.js"></script>
-<script src="viste/attivazione-admin.js"></script>
-<script src="viste/sync-backup-log.js"></script>
-<script src="viste/segnalazioni.js"></script>
-<script src="viste/sicurezza-sistema.js"></script>
-<script src="viste/analytics.js"></script>
-<script src="viste/finestre-cliente.js"></script>
-<script src="viste/finestre-altre.js"></script>
+<script src="viste/clienti.js"></script>
+<script src="viste/lavoro.js"></script>
+<script src="viste/servizio.js"></script>
+<script src="vendor/qrcode-generator-1.4.4.js"></script>
 <script src="js/orari.js"></script>
+<script src="js/pezzi.js"></script>
 <script src="js/base.js"></script>
+<script src="js/etichette.js"></script>
+<script src="js/finestre.js"></script>
+<script src="js/navigazione.js"></script>
+<script src="js/accesso.js"></script>
+<script src="js/passkey.js"></script>
+<script src="js/csv.js"></script>
+<script src="js/grafici.js"></script>
+<script src="js/server-nuovo.js"></script>
+<script src="js/notifiche.js"></script>
+<script src="js/notifiche-locali.js"></script>
+<script src="js/avvisi.js"></script>
+<script src="js/oggi.js"></script>
+<script src="js/clienti.js"></script>
+<script src="js/acquisti.js"></script>
 <script src="js/cliente.js"></script>
 <script src="js/cliente-azioni.js"></script>
 <script src="js/cliente-piano.js"></script>
-<script src="js/csv.js"></script>
+<script src="js/licenza.js"></script>
 <script src="js/segnalazioni.js"></script>
-<script src="js/sicurezza.js"></script>
-<script src="js/telefono.js"></script>
-<script src="email-tab.js"></script>
-<script src="js/etichette.js"></script>
-<script src="js/finestre.js"></script>
-<script src="js/accesso-stato.js"></script>
-<script src="js/navigazione.js"></script>
-<script src="js/accesso.js"></script>
-<script src="js/dashboard.js"></script>
-<script src="js/utenti.js"></script>
-<script src="js/password.js"></script>
-<script src="js/attivazione.js"></script>
-<script src="js/admin.js"></script>
-<script src="js/log.js"></script>
-<script src="js/passkey.js"></script>
-<script src="js/analytics.js"></script>
-<script src="js/sistema.js"></script>
-<script src="js/premium-ban.js"></script>
-<script src="js/regali-ios.js"></script>
+<script src="js/registro-app.js"></script>
 <script src="js/codice-supporto.js"></script>
-<script src="js/backup.js"></script>
 <script src="js/sync.js"></script>
-<script src="js/finestra-libera.js"></script>
+<script src="js/sync-registro.js"></script>
+<script src="js/regali.js"></script>
+<script src="js/tv-vecchie.js"></script>
+<script src="js/numeri.js"></script>
+<script src="js/numeri-dettagli.js"></script>
+<script src="js/sicurezza.js"></script>
+<script src="js/bloccati.js"></script>
+<script src="js/backup.js"></script>
+<script src="js/email.js"></script>
+<script src="js/sistema.js"></script>
+<script src="js/persone.js"></script>
+<script src="js/passkey-elenco.js"></script>
+<script src="js/registro-azioni.js"></script>
 <script src="js/avvio.js"></script>
 </body>
 </html>

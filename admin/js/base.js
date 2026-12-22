@@ -5,6 +5,7 @@ const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 // 29/10: TUTTO cio' che arriva dal server (email, nomi dispositivo, modelli, eventi) passa da esc()
 // prima di finire in innerHTML. I pulsanti usano data-act + data-* invece di JSON dentro onclick.
 function esc(v) { if (v === null || v === undefined) return ''; return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const el = id => document.getElementById(id);
 function truncate(s, n) { if (!s) return '—'; return s.length <= n ? s : s.slice(0, n) + '…'; }
 const ACTIONS = {};
 document.addEventListener('click', ev => {
@@ -14,20 +15,20 @@ document.addEventListener('click', ev => {
     ACTIONS[el.dataset.act](el.dataset, el);
 });
 
-/** Messaggio nella pagina al posto di alert(), che il browser puo' bloccare. */
-function avviso(testo, titolo = 'Pannello BurgTV') { return askConfirm({ title: titolo, text: String(testo), cancel: 'Chiudi', choices: [] }); }
 /** Riga di errore con "Riprova" (dentro una tabella: colonne = numero di colonne). */
 function erroreHtml(testo, act, colonne) {
-    const t = `<div class="riga-errore" role="alert">${esc(testo)} <button type="button" class="secondary small" data-act="${esc(act)}">Riprova</button></div>`;
+    const t = `<div class="avv er riga-errore" role="alert">${ic('er')}<div>${esc(testo)}<div style="margin-top:8px"><button type="button" class="b s" data-act="${esc(act)}">Riprova</button></div></div></div>`;
     return colonne ? `<tr><td colspan="${colonne}">${t}</td></tr>` : t;
 }
 
 // ===== chiamate al server =====
 // 31/10: 401 = sessione scaduta (si esce). Un codice 2FA sbagliato e' 403 "step_up_failed": il pannello NON esce, richiede il
-// codice con l'errore sotto il campo e ripete la stessa operazione (max 3 volte). Il cambio password ha i suoi campi.
+// codice con l'errore sotto il campo e ripete la stessa operazione (max 3 volte). Il cambio password ha i suoi campi, e le
+// finestre delle azioni (azione() in finestre.js) mostrano l'errore da sole: passano NIENTE_RICHIESTA.
 // 22/12 (A8): rete assente, tempo scaduto o risposta illeggibile danno un esito normale { ok:false, status:0, data.error }:
 // prima fetch() lanciava un errore e pulsanti e tabelle restavano su "..." per sempre.
 const STEP_UP_NO_RETRY = new Set(['admin/change-password']);
+const NIENTE_RICHIESTA = 3;
 const SENZA_USCITA = new Set(['admin/login', 'admin/login-totp', 'admin/setup-totp']);
 const TEMPO_MASSIMO = { 'admin/analytics-refresh': 180_000 };
 async function apiGrezza(path, body) {
@@ -37,7 +38,7 @@ async function apiGrezza(path, body) {
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${ANON}` }, body: JSON.stringify(body || {}) });
         return { r, testo: await r.text() };
     } catch (e) {
-        return { errore: stop.signal.aborted ? 'Il server non risponde: tempo scaduto. Se stavi cambiando qualcosa, controlla se e\' gia\' stato fatto prima di ripetere.'
+        return { errore: stop.signal.aborted ? 'Il server non risponde: tempo scaduto. Se stavi cambiando qualcosa, controlla se è già stato fatto prima di ripetere.'
             : 'Nessuna connessione con il server: controlla la rete e riprova.' };
     } finally { clearTimeout(t); }
 }
@@ -51,7 +52,7 @@ async function api(path, body, _retry = 0) {
     if (!r.ok && !data.error) data.error = `Errore del server (HTTP ${r.status}): riprova tra poco.`;
     if (r.status === 401 && !SENZA_USCITA.has(path) && con === session) { resetSession(); showLogin(); if (con) err('login-err', 'Sessione scaduta: accedi di nuovo.'); }
     if (r.status === 403 && data.code === 'step_up_failed' && body && 'totp_code' in body && !STEP_UP_NO_RETRY.has(path) && _retry < 3) {
-        const t = await askTotp('ripetere l\'operazione', 'Codice 2FA non valido o gia\' usato: scrivi le 6 cifre attuali dell\'app.');
+        const t = await askTotp('ripetere l\'operazione', 'Codice 2FA non valido o già usato: scrivi le 6 cifre attuali dell\'app.');
         if (t) return api(path, { ...body, totp_code: t }, _retry + 1);
     }
     return { ok: r.ok, status: r.status, data };

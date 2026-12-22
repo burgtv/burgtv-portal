@@ -34,3 +34,17 @@ function fineGiorno(g) { return istanteZurigo(g, 23, 59, 59); }
 function unAnnoDopo(g) { const [Y, M, D] = g.split('-'); return `${Number(Y) + 1}-${M}-${M === '02' && D === '29' ? '28' : D}`; }
 /** Nome usato dalle schede gia' esistenti: dataOra oppure, con false, solo il giorno */
 function zh(v, conOra = true) { return conOra ? dataOra(v) : dataIt(v); }
+const ORARI_CORTO = new Intl.DateTimeFormat('it-CH', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+const ORARI_ESTESO = new Intl.DateTimeFormat('it-CH', { timeZone: FUSO, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+/** "21 dic" da un giorno di calendario "2026-12-21" */
+function giornoBreve(g) { return ORARI_CORTO.format(new Date(g + 'T12:00:00Z')); }
+/** "Martedì, 22 dicembre 2026" */
+function dataEstesa(v = new Date()) { const t = ORARI_ESTESO.format(new Date(v)); return t[0].toUpperCase() + t.slice(1); }
+/** Gli ultimi N giorni svizzeri, in ordine: "2026-12-21" */
+function ultimiGiorni(n) { const [Y, M, D] = giorno().split('-').map(Number); return Array.from({ length: n }, (_, i) => new Date(Date.UTC(Y, M - 1, D - (n - 1 - i))).toISOString().split('T')[0]); }
+/** "oggi, 21:30", "ieri, 21:30" oppure la data intera: giorni svizzeri */
+function quando(v) {
+    if (!v) return '';
+    const g = giorno(v);
+    return g === giorno() ? 'oggi, ' + oraIt(v) : g === giorno(new Date(Date.now() - 864e5)) ? 'ieri, ' + oraIt(v) : dataOra(v);
+}

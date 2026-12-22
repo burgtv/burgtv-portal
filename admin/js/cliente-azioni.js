@@ -1,133 +1,97 @@
-// Azioni della scheda cliente (22/12/2026). Ognuna prende l'email del cliente MOSTRATO all'inizio e non la cambia piu' (A3).
-let renameDeviceId = null, rnEmail = null, rlEmail = null;
-ACTIONS.renameDevice = d => openRn(d.id, d.name);
-ACTIONS.removeDevice = d => udRemoveDevice(d.id, d.name);
+// Azioni della scheda cliente. Ognuna prende l'email del cliente MOSTRATO all'inizio e non la cambia piu' (A3).
+let rlEmail = null;
+const NON_FAI = NIENTE_RICHIESTA;   // il codice sbagliato lo mostra la finestra dell'azione
+/** Dopo un'azione riuscita: rilegge la scheda se e' ancora quella, altrimenti lo dice con il nome del cliente */
+function clienteFatto(chi, testo) { if (clienteMostrato() === chi || (paginaOra === 'cliente' && currentUserEmail === chi)) openUser(chi, testo); else avviso(testo, chi); }
 
-async function udRemoveDevice(deviceId, name) {
+ACTIONS.removeDevice = d => udRemoveDevice(d.id, d.name);
+async function udRemoveDevice(deviceId, nome) {
     const chi = clienteMostrato(); if (!chi) return;
-    if (!await askConfirm({ title: 'Rimuovi dispositivo', text: `Rimuovere "${name}" dall'account di ${chi}? Perde il Premium al prossimo controllo dell'app e libera un posto.`, ok: 'Rimuovi', danger: true })) return;
-    const totp = await askTotp(`rimuovere "${name}" da ${chi}`); if (!totp) return;
-    const { ok, data } = await api('admin/remove-device', { session_token: session, target_email: chi, device_id: deviceId, totp_code: totp });
-    if (!ok) { clienteEsito(chi, data.error, false); return; }
-    if (clienteMostrato() === chi) openUser(chi, `Dispositivo "${name}" rimosso.`); else avviso(`Dispositivo "${name}" rimosso.`, chi);
+    const r = await azione({ titolo: 'Rimuovere questo dispositivo?', testo: `${nome}, di ${chi}`, succede: ['Perde il Premium al prossimo controllo dell\'app', 'Si libera un posto su 5'], resta: ['La licenza e gli altri dispositivi', 'Il cliente può ricollegarlo accedendo di nuovo'], ok: 'Rimuovi', pericolo: true,
+        fai: v => api('admin/remove-device', { session_token: session, target_email: chi, device_id: deviceId, totp_code: v.totp_code }, NON_FAI) });
+    if (r) clienteFatto(chi, `Dispositivo "${nome}" rimosso.`);
 }
-function openRn(deviceId, currentName) {
-    rnEmail = clienteMostrato(); if (!rnEmail) return;
-    renameDeviceId = deviceId;
-    document.getElementById('rn-current').textContent = currentName || '(senza nome)';
-    document.getElementById('rn-name').value = currentName || '';
-    clearErr('rn-err');
-    document.getElementById('rn-modal').classList.add('show');
-    setTimeout(() => document.getElementById('rn-name').focus(), 50);
-}
-function closeRn() { document.getElementById('rn-modal').classList.remove('show'); }
-async function doRename() {
-    const chi = rnEmail, newName = document.getElementById('rn-name').value.trim();
-    if (newName.length < 2) { err('rn-err', 'Min 2 caratteri'); return; }
-    const { ok, data } = await api('admin/rename-device', { session_token: session, target_email: chi, device_id: renameDeviceId, new_name: newName });
-    if (!ok) { err('rn-err', data.error); return; }
-    closeRn(); openUser(chi, `Nome cambiato in "${newName}".`);
-}
+ACTIONS.renameDevice = async d => {
+    const chi = clienteMostrato(); if (!chi) return; let nome = '';
+    const r = await azione({ titolo: 'Rinomina dispositivo', campi: [{ nome: 'nome', etichetta: 'Nome', valore: d.name, segnaposto: 'es. Salotto', max: 40, valida: v => v.length >= 2 ? null : 'Almeno 2 caratteri' }], codice: false, ok: 'Salva',
+        fai: v => { nome = v.nome; return api('admin/rename-device', { session_token: session, target_email: chi, device_id: d.id, new_name: v.nome }); } });
+    if (r) clienteFatto(chi, `Nome cambiato in "${nome}".`);
+};
+ACTIONS.passwordAMano = () => udResetPassword();
 async function udResetPassword() {
     const chi = clienteMostrato(); if (!chi) return;
-    if (!await askConfirm({ title: 'Imposta password a mano', text: 'Sconsigliato: con "Invia link per nuova password" il cliente sceglie la password da solo e tu non la vedi mai. Continuare comunque?', ok: 'Continua comunque', danger: true })) return;
-    const lang = document.getElementById('ud-pw-lang').value;
-    const pwd = await askInput({ title: 'Nuova password', text: `Per ${chi} (almeno 8 caratteri)`, type: 'password', autocomplete: 'new-password',
-        validate: v => v.length >= 8 ? null : 'Almeno 8 caratteri' });
-    if (!pwd) return;
-    const totp = await askTotp('scegliere la password di ' + chi); if (!totp) return;
-    const { ok, data } = await api('admin/password-reset', { session_token: session, target_email: chi, new_password: pwd, totp_code: totp, ...(lang ? { lang } : {}) });
-    clienteEsito(chi, ok ? 'Password aggiornata e sessioni del cliente chiuse. Comunicagliela a voce o per telefono, non per e-mail.' : data.error, ok);
+    const r = await azione({ titolo: 'Impostare una password a mano?', testo: chi, attenzione: 'La password passa per le tue mani. Con "Invia link per la password" il cliente la sceglie da solo e tu non la vedi mai.', succede: ['Si chiudono tutti i suoi accessi', 'Riceve un\'e-mail: "la password è cambiata"'],
+        campi: [{ nome: 'pw', etichetta: 'Password nuova, almeno 8 caratteri', tipo: 'password', completa: 'new-password', valida: v => v.length >= 8 ? null : 'Almeno 8 caratteri' }, { nome: 'lang', etichetta: 'Lingua dell\'avviso', opzioni: LINGUE }], ok: 'Imposta password', pericolo: true,
+        fai: v => api('admin/password-reset', { session_token: session, target_email: chi, new_password: v.pw, totp_code: v.totp_code, ...(v.lang ? { lang: v.lang } : {}) }, NON_FAI) });
+    if (r) clienteEsito(chi, 'Password aggiornata e accessi del cliente chiusi. Comunicagliela a voce o per telefono, non per e-mail.', true);
 }
+ACTIONS.annullaAbbonamento = () => udCancelSub();
 async function udCancelSub() {
-    // 29/10: predefinito "a fine periodo" (il cliente tiene cio' che ha pagato); "subito" con 2FA. 18/11: tre pulsanti espliciti
-    const chi = clienteMostrato(); if (!chi) return;
-    const mode = await askConfirm({ title: 'Abbonamento Stripe', text: `Abbonamento Stripe di ${chi}.\n\nSUBITO: la licenza si spegne ora, nessun rimborso, serve il 2FA.\nA FINE PERIODO: nessun rinnovo, licenza attiva fino alla scadenza.`,
-        cancel: 'Lascia com\'e\'', choices: [{ value: 'now', label: 'Annulla SUBITO', danger: true }, { value: 'period_end', label: 'Chiudi a fine periodo' }] });
-    if (!mode) return;
-    const body = { session_token: session, target_email: chi, mode };
-    if (mode === 'now') { const t = await askTotp('annullare SUBITO l\'abbonamento di ' + chi); if (!t) return; body.totp_code = t; }
-    const { ok, data } = await api('admin/cancel-sub', body);
-    if (!ok) { clienteEsito(chi, data.error, false); return; }
-    const testo = (data.message || 'Abbonamento aggiornato su Stripe') + (data.ends_at ? ` Fine: ${dataIt(data.ends_at)}.` : '');
-    if (clienteMostrato() === chi) openUser(chi, testo); else avviso(testo, chi);   // A11: l'esito resta dopo il ricaricamento
+    const chi = clienteMostrato(); if (!chi) return;   // 29/10: predefinito "a fine periodo" (il cliente tiene cio' che ha pagato)
+    const r = await azione({ titolo: 'Annullare l\'abbonamento?', testo: chi, succede: ['Stripe non incassa più il rinnovo'], resta: ['Nessun rimborso automatico: se serve si fa da Stripe'],
+        campi: [{ nome: 'mode', etichetta: 'Quando finisce il Premium', opzioni: [['period_end', 'Alla fine del periodo già pagato'], ['now', 'Subito']] }], ok: 'Annulla abbonamento', pericolo: true,
+        fai: v => api('admin/cancel-sub', { session_token: session, target_email: chi, mode: v.mode, totp_code: v.totp_code }, NON_FAI) });
+    if (r) clienteFatto(chi, (r.message || 'Abbonamento aggiornato su Stripe') + (r.ends_at ? ` Fine: ${dataIt(r.ends_at)}.` : ''));   // A11: l'esito resta
 }
+ACTIONS.eliminaCliente = () => udCleanup();
 async function udCleanup() {
     const chi = clienteMostrato(); if (!chi) return;
-    const conf = await askInput({ title: 'Elimina account', text: `PERMANENTE: account, licenze e dispositivi di ${chi} vengono cancellati. Per confermare riscrivi l'email del cliente.`, placeholder: chi,
-        validate: v => v.toLowerCase() === chi.toLowerCase() ? null : 'Non e\' l\'email di questo cliente' });
-    if (!conf) return;
-    const totp = await askTotp('eliminare l\'account ' + chi); if (!totp) return;
-    const { ok, data } = await api('admin/cleanup-account', { session_token: session, target_email: chi, confirm_email: conf, totp_code: totp });
-    if (!ok) { clienteEsito(chi, data.error, false); return; }
-    if (currentUserEmail === chi) closeUserModal();
-    avviso('Account eliminato.', chi);
-    loadUsers(document.getElementById('users-search').value);
+    const r = await azione({ titolo: 'Eliminare questo account?', testo: chi, succede: ['Si cancellano account, licenze, dispositivi e accessi', 'Non si può tornare indietro', 'Se c\'è un abbonamento Stripe attivo non si elimina niente: prima va annullato'],
+        resta: ['Il registro delle azioni e i dati dei pagamenti in Stripe, per obbligo di legge'], campi: [{ nome: 'conferma', etichetta: 'Per confermare riscrivi l\'e-mail del cliente', segnaposto: chi, valida: v => v.toLowerCase() === chi.toLowerCase() ? null : 'Non è l\'e-mail di questo cliente' }], ok: 'Elimina per sempre', pericolo: true,
+        fai: v => api('admin/cleanup-account', { session_token: session, target_email: chi, confirm_email: v.conferma, totp_code: v.totp_code }, NON_FAI) });
+    if (!r) return;
+    if (currentUserEmail === chi) vai('clienti', { storia: 'sostituisci' });
+    fatto(`Account ${chi} eliminato.`);
 }
-// 04/11: niente Premium su TV, telefoni Android e iPhone collegati all'email; non cancella dati e non annulla Stripe
+ACTIONS.bloccaCliente = () => udBanAccount();
 async function udBanAccount() {
     const chi = clienteMostrato(); if (!chi) return;
-    const reason = await askInput({ title: 'Ban cliente', text: `${chi}: niente Premium su TV, telefoni e iPhone collegati; non puo' accedere ne' pagare. Il cliente vede solo "Il Premium non e' disponibile per questo account". Motivo (resta nel registro, il cliente non lo vede):`,
-        validate: v => v.length >= 5 ? null : 'Scrivi il motivo (almeno 5 caratteri)' });
-    if (!reason) return;
-    const totp = await askTotp('bannare ' + chi); if (!totp) return;
-    const { ok, data } = await api('admin/premium-ban-account', { session_token: session, email: chi, reason, totp_code: totp });
-    clienteEsito(chi, ok ? 'Cliente bannato: le app lo vedono al prossimo controllo (entro un minuto). L\'abbonamento Stripe NON e\' stato annullato.' : data.error, ok);
-    if (ok && clienteMostrato() === chi) udShowBan(chi, clienteGiro);
+    const r = await azione({ titolo: 'Bloccare questo cliente?', testo: chi, succede: ['Niente Premium su TV, telefoni e iPhone collegati', 'Non può accedere né pagare', 'Vede solo: "Il Premium non è disponibile per questo account"'], resta: ['I dati non si cancellano', 'L\'abbonamento Stripe continua a incassare: annullalo a parte'], campi: [MOTIVO('es. rivendita della licenza')], ok: 'Blocca cliente', pericolo: true,
+        fai: v => api('admin/premium-ban-account', { session_token: session, email: chi, reason: v.reason, totp_code: v.totp_code }, NON_FAI) });
+    if (r) clienteFatto(chi, 'Cliente bloccato: le app se ne accorgono entro un minuto. L\'abbonamento Stripe NON è stato annullato.');
+}
+ACTIONS.sbloccaCliente = async () => { const chi = clienteMostrato(); if (chi && await sbloccaAccount(chi)) clienteFatto(chi, 'Cliente sbloccato: il Premium torna al prossimo controllo delle app.'); };
+function sbloccaAccount(email) {
+    return azione({ titolo: 'Sbloccare questo cliente?', testo: email, succede: ['Il Premium torna su tutti i suoi dispositivi', 'Può di nuovo accedere e pagare'], ok: 'Sblocca', fai: v => api('admin/premium-unban-account', { session_token: session, email, totp_code: v.totp_code }, NON_FAI) });
 }
 
-// ===== link per nuova password =====
+// ===== link per la password =====
+el('rl-lang').innerHTML = LINGUE.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+ACTIONS.linkPassword = () => openResetLink();
+ACTIONS.chiudiLink = () => chiudiFinestra(el('rl-modal'));
+ACTIONS.inviaLink = () => doSendResetLink();
+ACTIONS.copiaLink = () => doCopyResetLink();
+ACTIONS.ricopiaLink = async () => { const v = el('rl-link').value; if (v) err('rl-cok', await copyText(v) ? 'Copiato di nuovo.' : 'Copia non riuscita: seleziona il testo e copialo a mano.'); };
 function openResetLink() {
     rlEmail = clienteMostrato(); if (!rlEmail) return;
-    clearCopiedLink();
-    document.getElementById('rl-email').textContent = rlEmail;
-    clearErr('rl-err'); document.getElementById('rl-ok').classList.remove('show');
-    document.getElementById('rl-btn').disabled = false;
-    document.getElementById('rl-modal').classList.add('show');
+    const chi = rlEmail; let usato = false; clearCopiedLink();
+    el('rl-email').textContent = chi; clearErr('rl-err'); clearErr('rl-ok'); el('rl-btn').disabled = false; el('rl-copia').open = false;
+    apriFinestra(el('rl-modal'), () => { usato = el('rl-ok').classList.contains('show') || !el('rl-copybox').hidden; clearCopiedLink(); if (usato && currentUserEmail === chi) clienteCarica(chi); });
 }
 function clearCopiedLink() {   // il link si vede una sola volta: tolto dal campo e dalla pagina alla chiusura/riapertura
-    document.getElementById('rl-link').value = '';
-    document.getElementById('rl-copybox').style.display = 'none';
-    document.getElementById('rl-cbtn2').style.display = 'none';
-    document.getElementById('rl-cok').classList.remove('show');
-    ['rl-reason', 'rl-totp'].forEach(id => { document.getElementById(id).value = ''; });
-    clearErr('rl-cerr');
-    document.getElementById('rl-cbtn').disabled = false;
+    ['rl-link', 'rl-reason', 'rl-totp'].forEach(id => { el(id).value = ''; }); el('rl-copybox').hidden = true; el('rl-cbtn2').hidden = true; clearErr('rl-cok'); clearErr('rl-cerr'); el('rl-cbtn').disabled = false;
 }
-function closeResetLink() { clearCopiedLink(); document.getElementById('rl-modal').classList.remove('show'); openUser(rlEmail); }
 async function copyText(t) {
     try { await navigator.clipboard.writeText(t); return true; } catch (e) {
-        const i = document.getElementById('rl-link'); i.focus(); i.select();
+        const i = el('rl-link'); i.focus(); i.select();
         try { return document.execCommand('copy'); } catch (e2) { return false; }
     }
 }
-async function copyResetLinkAgain() {
-    const v = document.getElementById('rl-link').value; if (!v) return;
-    err('rl-cok', await copyText(v) ? 'Copiato di nuovo.' : 'Copia non riuscita: seleziona il testo e copialo a mano.');
-}
 async function doCopyResetLink() {
-    const chi = rlEmail; clearErr('rl-cerr');
-    const reason = document.getElementById('rl-reason').value.trim(), totp = document.getElementById('rl-totp').value.trim();
+    const chi = rlEmail, reason = el('rl-reason').value.trim(), totp = el('rl-totp').value.trim(); clearErr('rl-cerr');
     if (reason.length < 5) { err('rl-cerr', 'Scrivi il motivo (almeno 5 caratteri)'); return; }
-    if (!/^\d{6}$/.test(totp)) { err('rl-cerr', 'Inserisci il codice 2FA a 6 cifre'); return; }
-    if (!await askConfirm({ title: 'Copia link', text: `Creare un link per ${chi} da mandare a mano? Il link precedente (anche quello via e-mail) smette di valere.`, ok: 'Crea il link' })) return;
-    const btn = document.getElementById('rl-cbtn'); btn.disabled = true;
-    const { ok, data } = await api('admin/copy-reset-link', { session_token: session, target_email: chi, reason, totp_code: totp });
-    document.getElementById('rl-totp').value = '';
-    if (!ok) { btn.disabled = false; err('rl-cerr', data.error); return; }
-    const link = String(data.link || '');
-    document.getElementById('rl-link').value = link;
-    document.getElementById('rl-copybox').style.display = '';
-    document.getElementById('rl-cbtn2').style.display = '';
-    const copied = await copyText(link);
-    err('rl-cok', (copied ? 'Link copiato. ' : 'Copia automatica non riuscita: copialo dal campo. ') + `Per ${chi}: vale fino alle ${oraIt(data.expires_at)} (ora svizzera), una sola volta. Mandalo solo a un contatto verificato del cliente.`);
+    if (!/^\d{6}$/.test(totp)) { err('rl-cerr', 'Scrivi il codice di sicurezza a 6 cifre'); return; }
+    const btn = el('rl-cbtn'); btn.disabled = true;
+    const { ok, data } = await api('admin/copy-reset-link', { session_token: session, target_email: chi, reason, totp_code: totp }, NON_FAI);
+    el('rl-totp').value = '';
+    if (!ok) { btn.disabled = false; err('rl-cerr', data.code === 'step_up_failed' ? 'Codice non valido o già usato: scrivi le 6 cifre di adesso.' : data.error); return; }
+    el('rl-link').value = String(data.link || ''); el('rl-copybox').hidden = false; el('rl-cbtn2').hidden = false;
+    const copiato = await copyText(el('rl-link').value);
+    err('rl-cok', (copiato ? 'Link copiato. ' : 'Copia automatica non riuscita: copialo dal campo. ') + `Per ${chi}: vale fino alle ${oraIt(data.expires_at)} (ora svizzera), una sola volta. I link di prima non valgono più.`);
 }
 async function doSendResetLink() {
-    const chi = rlEmail; clearErr('rl-err'); document.getElementById('rl-ok').classList.remove('show');
-    const btn = document.getElementById('rl-btn'); btn.disabled = true; btn.textContent = 'Invio...';
-    const lang = document.getElementById('rl-lang').value;   // vuota = lingua del cliente (A26)
-    const { ok, data } = await api('admin/send-reset-link', { session_token: session, target_email: chi, ...(lang ? { lang } : {}) });
-    btn.textContent = 'Invia link';
-    if (!ok) { btn.disabled = false; err('rl-err', data.error); return; }
-    err('rl-ok', `E-mail inviata a ${chi}. Il link vale fino alle ${oraIt(data.expires_at)} (ora svizzera). Se il cliente non la trova, controlli la cartella spam.`);
+    const chi = rlEmail, btn = el('rl-btn'), lang = el('rl-lang').value; clearErr('rl-err'); clearErr('rl-ok');   // lingua vuota = quella del cliente (A26)
+    const { ok, data } = await attendi(btn, () => api('admin/send-reset-link', { session_token: session, target_email: chi, ...(lang ? { lang } : {}) }));
+    if (!ok) { err('rl-err', data.error); return; }
+    btn.disabled = true; err('rl-ok', `E-mail inviata a ${chi}. Il link vale fino alle ${oraIt(data.expires_at)} (ora svizzera). Se il cliente non la trova, controlli la posta indesiderata.`);
 }

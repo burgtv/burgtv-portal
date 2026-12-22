@@ -31,17 +31,18 @@ function csvAnalytics(c) {
     });
     const rev = c.sales.revenue;
     if (rev) r.push(['Vendite Stripe', `periodo: incasso netto (centesimi ${rev.currency || 'CHF'})`, n(rev.net_cents)]);
-    const { days, ...funnel } = c.funnel || {};
-    csvVoci(funnel).forEach(([k, v]) => r.push(['Funnel', k, v]));
+    const { days, ...periodo } = c.funnel || {};
+    csvVoci(periodo).forEach(([k, v]) => r.push(['Nel periodo', k, v]));
+    if (c.numeri) csvVoci(c.numeri).forEach(([k, v]) => r.push(['Numeri per cliente e acquisto', k, v]));
     return csvTesto(r);
 }
 function exportAnalyticsCSV() {
-    if (!anCache) { avviso('Carica prima i dati.'); return; }
-    scaricaFile(new Blob([csvAnalytics(anCache)], { type: 'text/csv;charset=utf-8' }), `burgtv-analytics-${anCache.days}gg-${giorno()}.csv`);
+    if (!anCache) { fatto('Aspetta che i numeri siano caricati.', 'av'); return; }
+    scaricaFile(new Blob([csvAnalytics(anCache)], { type: 'text/csv;charset=utf-8' }), `burgtv-numeri-${anCache.days}gg-${giorno()}.csv`); fatto('File creato: si apre con Excel o Numbers.');
 }
 async function exportUsersCSV() {
-    const totp = await askTotp('scaricare l\'elenco dei clienti con i filtri scelti'); if (!totp) return;   // A15
-    const { r, testo, errore } = await apiGrezza('admin/users-export', { session_token: session, search: document.getElementById('users-search').value || '', ...usersFilters(),
+    const totp = await askTotp('scaricare i clienti con i filtri scelti'); if (!totp) return;   // A15
+    const { r, testo, errore } = await apiGrezza('admin/users-export', { session_token: session, search: el('users-search').value || '', ...usersFilters(),
         sort_by: usersSortBy, sort_dir: usersSortDir, totp_code: totp });
     if (errore) { avviso(errore); return; }
     if (!r.ok) {
@@ -49,5 +50,5 @@ async function exportUsersCSV() {
         if (r.status === 401) { resetSession(); showLogin(); err('login-err', 'Sessione scaduta: accedi di nuovo.'); return; }
         avviso('Esportazione non riuscita: ' + (m || `errore del server (HTTP ${r.status})`)); return;
     }
-    scaricaFile(new Blob(['﻿' + testo.replace(/^﻿/, '')], { type: 'text/csv;charset=utf-8' }), `burgtv-clienti-${giorno()}.csv`);
+    scaricaFile(new Blob(['﻿' + testo.replace(/^﻿/, '')], { type: 'text/csv;charset=utf-8' }), `burgtv-clienti-${giorno()}.csv`); fatto('File creato: si apre con Excel o Numbers.');
 }
