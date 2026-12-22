@@ -1,0 +1,39 @@
+/* Pannello BurgTV: colori, testo, struttura della pagina (disegno approvato il 22/12/2026). Tutti i testi: contrasto almeno 4,5:1. */
+@font-face{font-family:Inter;src:url(/assets/fonts/inter-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0b0b0d;--s1:#141417;--s2:#1c1c21;--s3:#26262d;--riga:#2e2e35;--bordo:#75717f;--t:#f3f2f5;--m:#b6b3bd;
+  --marchio:#b94a8e;--marchio-t:#eb9ccb;--ok:#4fd59a;--av:#f5bd4f;--er:#ff9292;--s-a:#cc569f;--s-b:#338ced;--r:10px}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font:15px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--t);overflow-wrap:break-word}
+[hidden]{display:none!important}
+h1{font-size:24px;line-height:1.25;letter-spacing:-.01em}h1:focus{outline:none}h2{font-size:17px;line-height:1.35}h3{font-size:15px}
+a{color:var(--marchio-t)}p{max-width:72ch}small,.m{color:var(--m)}small{font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--marchio-t);outline-offset:2px}
+.salta{position:absolute;left:-999px}.salta:focus{left:8px;top:8px;background:var(--s3);padding:10px;z-index:9}
+.nas{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}.cod{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.93em;overflow-wrap:anywhere}
+.solo-t{display:none!important}
+/* struttura: menu a sinistra sul computer, barra in basso sul telefono */
+.tela{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.lato{background:var(--s1);border-right:1px solid var(--riga);padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow:auto}
+.lato .marca{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 12px 10px}.lato img{height:46px}
+.lato .gr{font-size:12px;color:var(--m);padding:14px 10px 4px}
+.lato nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--t);text-decoration:none}
+.lato nav a:hover{background:var(--s2)}.lato nav a[aria-current]{background:var(--s3);font-weight:600;box-shadow:inset 3px 0 0 var(--marchio)}
+.conta{margin-left:auto;background:var(--marchio);color:#fff;border-radius:99px;padding:0 8px;font-size:12px;font-weight:600;line-height:20px}
+.lato .chi{margin-top:auto;padding:14px 10px 4px;font-size:13px;color:var(--m);overflow-wrap:anywhere}
+main{padding:26px 32px 60px;max-width:1240px;width:100%}main:focus{outline:none}
+.testa{display:flex;gap:12px 16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px}.testa>div:first-child{flex:1 1 300px;min-width:0}
+.testa h1{overflow-wrap:anywhere}.testa .c select{min-width:170px}
+.basso{display:none}
+.st>*+*{margin-top:16px}
+.gr2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.gr4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+/* accesso */
+.porta{min-height:100vh;display:grid;place-items:center;padding:20px 14px}
+.porta .riq{width:100%;max-width:400px;padding:26px 24px}.porta img.logo{height:84px;display:block;margin:0 auto 10px}
+.porta h1{font-size:21px;margin-bottom:6px}.porta form,.porta .campi{display:grid;gap:14px;margin-top:16px}.porta .b{width:100%}
+.oppure{display:flex;gap:12px;align-items:center;color:var(--m);font-size:13px}.oppure::before,.oppure::after{content:"";flex:1;border-top:1px solid var(--riga)}
+input.sei{text-align:center;letter-spacing:6px;font-size:22px;font-weight:600}input.dieci{text-align:center;letter-spacing:3px;font-size:19px;text-transform:uppercase;font-family:ui-monospace,Menlo,monospace}
+.qr{background:#fff;border-radius:10px;padding:12px;display:grid;place-items:center;margin-top:14px}
