@@ -42,17 +42,23 @@ async function apiGrezza(path, body, tempo = 0) {
             : 'Nessuna connessione con il server: controlla la rete e riprova.' };
     } finally { clearTimeout(t); }
 }
+const SERVE_CAMPO = { 'admin/users-list': 'rows', 'admin/user-detail': 'licenses', 'admin/premium-bans-list': 'accounts', 'admin/security-blacklist-list': 'ips', 'admin/security-events-list': 'rows', 'admin/security-overview': 'cards', 'admin/gift-ios-list': 'gifts', 'admin/admins-list': 'rows',
+    'admin/webauthn-list': 'credentials', 'admin/reports-list': 'items', 'admin/log': 'rows', 'admin/email-stats': 'servizi', 'admin/backup-status': 'stato' };
 async function api(path, body, _retry = 0) {
-    const con = session, cambia = AZIONI_RIPETIBILI.has(path); if (cambia) body = conRichiesta(path, body);
+    const con = session, cambia = AZIONI_RIPETIBILI.has(path);
+    if (cambia) { if (incerte.length || chiarimento) { const gia = await chiarisciIncerte(impronta(path, body)); if (gia) return gia; } body = conRichiesta(path, body); }
     const { r, testo, errore } = await apiGrezza(path, body);
     let data = null; try { data = JSON.parse(testo); } catch (_) { /* non e' JSON */ }
     // un'azione senza una risposta vera del server (rete caduta, tempo scaduto, pagina d'errore di nginx): si chiede com'e' andata
     if (cambia && (errore || data === null && (r.ok || r.status >= 500))) return comEAndata(path, body);
     if (errore) return { ok: false, status: 0, data: { error: errore } };
     if (cambia) sospese.delete(impronta(path, body));
+    if (!cambia && incerte.length && !chiarimento && r.ok) chiarisciIncerte();   // la rete e' tornata
     if (data && data.senza_dettagli) return senzaEsito(FATTA_SENZA_DETTAGLI, { fatta: true });
     if (data === null || typeof data !== 'object') data = r.ok ? null : {};
     if (data === null) return { ok: false, status: r.status, data: { error: 'Risposta del server non leggibile: riprova.' } };
+    // un elenco che manca nella risposta non e' un elenco vuoto: "Nessun regalo" quando non si sa sarebbe falso
+    if (r.ok && SERVE_CAMPO[path] && data[SERVE_CAMPO[path]] === undefined) return { ok: false, status: r.status, data: { error: 'Risposta del server incompleta: riprova.' } };
     if (!r.ok && !data.error) data.error = `Errore del server (HTTP ${r.status}): riprova tra poco.`;
     if (r.status === 401 && !SENZA_USCITA.has(path) && con === session) { resetSession(); showLogin(); if (con) err('login-err', 'Sessione scaduta: accedi di nuovo.'); }
     if (r.status === 403 && data.code === 'step_up_failed' && body && 'totp_code' in body && !STEP_UP_NO_RETRY.has(path) && _retry < 3) {

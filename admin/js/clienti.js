@@ -40,7 +40,8 @@ function usersFiltrato() { const f = usersFilters(); return !!(el('users-search'
 /** Stato di ADESSO del cliente, sempre con la parola */
 function clienteStato(r) {
     if (r.bloccato) return stato('er', 'Bloccato');
-    const finita = r.scaduta || (r.plan_status === 'active' && r.expires_at && new Date(r.expires_at) <= new Date() ? r.expires_at : null);   // scaduta, in attesa del lavoro notturno
+    const finita = r.scaduta || (['active', 'past_due'].includes(r.plan_status) && r.expires_at && new Date(r.expires_at) <= new Date() ? r.expires_at : null);   // scaduta, in attesa del lavoro notturno
+    if (finita && r.ritardo && !r.plan) return stato('av', 'Pagamento in ritardo') + `<br><small>periodo finito il ${esc(dataIt(finita))}</small>`;
     if (finita && (!r.plan || r.scaduta === undefined)) return stato('ne', 'Scaduta il ' + esc(dataIt(finita)));
     if (!r.plan) return stato('ne', 'Senza Premium');
     if (r.plan_status === 'past_due') return stato('av', 'Pagamento in ritardo');

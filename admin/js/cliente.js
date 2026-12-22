@@ -43,9 +43,9 @@ async function clienteCarica(email, messaggio = '') {
     udShowBan(email, mio);
 }
 ACTIONS.riprovaBlocco = () => { const chi = clienteMostrato(); if (chi) clienteCarica(chi); };
-/** Una licenza scaduta resta "attiva" fino al lavoro notturno delle 03:00: non vale piu'. Stessa regola del server e delle app. */
-const licenzaScaduta = l => l.scaduta !== undefined ? l.scaduta : l.status === 'active' && !!l.expires_at && new Date(l.expires_at) <= new Date();
-const licenzaVale = l => l.vale !== undefined ? l.vale : l.status === 'past_due' || l.status === 'active' && !licenzaScaduta(l);
+/** Una licenza col periodo finito non vale piu', anche se nel database e' ancora "attiva" o "in ritardo". Stessa regola delle app nuove. */
+const licenzaScaduta = l => l.scaduta !== undefined ? l.scaduta : ['active', 'past_due'].includes(l.status) && !!l.expires_at && new Date(l.expires_at) <= new Date();
+const licenzaVale = l => l.vale !== undefined ? l.vale : ['active', 'past_due'].includes(l.status) && !licenzaScaduta(l);
 /** La licenza che vale adesso, scelta come nell'elenco clienti: prima quella attiva, poi quella in ritardo, poi la piu' recente */
 function licenzaAdesso(data) {
     return (data.licenses || []).filter(licenzaVale).sort((a, b) => (b.status === 'active') - (a.status === 'active') || new Date(b.activated_at || 0) - new Date(a.activated_at || 0))[0] || null;
@@ -58,7 +58,8 @@ function clienteDisegna(data) {
     const rinnovo = s && s.current_period_end ? s.current_period_end : l && l.expires_at;
     el('ud-info').innerHTML = (l && l.status === 'past_due' ? nota('av', 'Stripe non è riuscito a incassare il rinnovo. Il Premium resta attivo mentre Stripe riprova.') + '<br>' : '')
         + (altre.some(x => x.status === 'past_due') ? nota('av', 'Questo cliente ha anche un altro abbonamento con un pagamento non riuscito: è in "Tutte le licenze", in fondo.') + '<br>' : altre.length ? nota('in', `Questo cliente ha ${altre.length + 1} licenze valide insieme: sono in "Tutte le licenze", in fondo.`) + '<br>' : '')
-        + (scaduta ? nota('av', `La licenza ${esc(PLAN_IT[scaduta.license_type] || scaduta.license_type)} è scaduta il ${esc(dataIt(scaduta.expires_at || scaduta.trial_ends_at) || 'periodo di prova')}. ${scaduta.stripe_subscription_id ? 'Se è appena passata, Stripe può mandare il rinnovo entro un\'ora.' : 'Si chiude da sola questa notte.'}`) + '<br>' : '') + (l ? clienteStripeAvviso(l) : '') + `<dl class="dati">
+        + (scaduta && scaduta.status === 'past_due' ? nota('av', `Pagamento non riuscito e periodo finito il ${esc(dataIt(scaduta.expires_at))}: le app nuove non danno più il Premium, una TV con l'app vecchia può averlo ancora. Torna tutto appena Stripe incassa.`) + '<br>'
+            : scaduta ? nota('av', `La licenza ${esc(PLAN_IT[scaduta.license_type] || scaduta.license_type)} è scaduta il ${esc(dataIt(scaduta.expires_at || scaduta.trial_ends_at) || 'periodo di prova')}. ${scaduta.stripe_subscription_id ? 'Se è appena passata, il rinnovo di Stripe arriva di solito entro un\'ora, al massimo in tre giorni.' : 'Si chiude da sola questa notte.'}`) + '<br>' : '') + (l ? clienteStripeAvviso(l) : '') + `<dl class="dati">
         ${voceDato('Piano', l ? esc(PLAN_IT[l.license_type] || l.license_type) : 'Nessuno')}
         ${voceDato('Come lo ha', l ? esc(sourceIt(l.source)) || 'non indicato' : 'nessun acquisto')}
         ${voceDato(s && !s.cancel_at_period_end ? 'Prossimo rinnovo' : 'Scade', rinnovo ? esc(dataIt(rinnovo)) : l ? 'mai' : 'niente in corso', s && s.cancel_at_period_end ? 'non si rinnova: disdetto' : '')}
@@ -74,17 +75,17 @@ function clienteDisegna(data) {
         return `<li>${ic(/^m1-/.test(x.device_id || '') ? 'tel' : 'disp')}<div class="corpo"><b>${esc(x.device_name || 'Senza nome')}</b><small>${esc([x.device_model, x.device_code].filter(Boolean).join(' · '))}${x.device_model || x.device_code ? ' · ' : ''}usato ${x.last_active ? esc(quando(x.last_active)) : 'non si sa quando'} · <span class="cod">…${esc(String(x.device_id || '').slice(-6))}</span></small>
             <div class="azioni" style="gap:4px 16px"><button type="button" class="link" data-act="renameDevice" data-id="${esc(x.device_id)}" data-name="${esc(x.device_name || '')}">Rinomina</button>${dopo ? `<button type="button" class="link" data-act="grantTv" data-id="${esc(x.device_id)}">Permetti la TV aggiornata</button>` : ''}<button type="button" class="link d" data-act="removeDevice" data-id="${esc(x.device_id)}" data-name="${esc(nome)}">Rimuovi</button></div></div></li>`; }).join('');
     el('ud-devices').innerHTML = d.length ? `<ul class="voci">${el('ud-devices').innerHTML}</ul>` : '<p class="m">Nessun dispositivo. Si aggiunge da solo quando il cliente accede dall\'app.</p>';
-    if (vecchi.length) el('ud-devices').innerHTML += `<details style="margin-top:12px"><summary>Di licenze finite: ${vecchi.length}</summary><p class="m">Non occupano posti e non hanno il Premium: ${esc(vecchi.map(x => x.device_name || x.device_model || 'senza nome').join(', '))}.</p></details>`;
+    if (vecchi.length) el('ud-devices').innerHTML += `<details style="margin-top:12px"><summary>Di licenze finite: ${vecchi.length}</summary><p class="m">Adesso non hanno il Premium: ${esc(vecchi.map(x => x.device_name || x.device_model || 'senza nome').join(', '))}.</p></details>`;
     const persi = (data.non_letti || []).map(x => ({ link: 'i link per la password', piani: 'i cambi di piano' }[x])).filter(Boolean);
     el('ud-history').innerHTML = (persi.length ? nota('av', `Non letti: ${persi.join(' e ')}. Riapri la scheda tra poco.`) + '<br>' : '') + clienteStoria(data);
     el('ud-pagamenti').innerHTML = pagamentiHtml(data);
-    el('ud-licenses').innerHTML = `<p>Numero cliente: <span class="cod">${esc(u.id || 'nessuno')}</span></p>` + ((data.licenses || []).map(x => `<p>${esc(PLAN_IT[x.license_type] || x.license_type)} · ${esc(licenzaScaduta(x) ? 'Scaduta, si chiude questa notte' : STATUS_IT[x.status] || x.status)} · ${esc(sourceIt(x.source) || 'fonte non indicata')} · dal ${esc(dataIt(x.activated_at) || '?')}${x.expires_at ? ' · scade il ' + esc(dataIt(x.expires_at)) : ''}${x.stripe ? ` · Stripe: ${esc(STRIPE_IT[x.stripe.status] || x.stripe.status)}` : ''}</p>`).join('') || '<p>Nessuna licenza.</p>');
+    el('ud-licenses').innerHTML = `<p>Numero cliente: <span class="cod">${esc(u.id || 'nessuno')}</span></p>` + ((data.licenses || []).map(x => `<p>${esc(PLAN_IT[x.license_type] || x.license_type)} · ${esc(licenzaScaduta(x) ? (x.status === 'past_due' ? 'Pagamento in ritardo, periodo finito' : 'Scaduta, si chiude da sola') : STATUS_IT[x.status] || x.status)} · ${esc(sourceIt(x.source) || 'fonte non indicata')} · dal ${esc(dataIt(x.activated_at) || '?')}${x.expires_at ? ' · scade il ' + esc(dataIt(x.expires_at)) : ''}${x.stripe ? ` · Stripe: ${esc(STRIPE_IT[x.stripe.status] || x.stripe.status)}` : ''}</p>`).join('') || '<p>Nessuna licenza.</p>');
     el('ud-annulla-riga').hidden = !(data.licenses || []).some(x => x.stripe_subscription_id || x.stripe);
 }
 function clienteStatoTesta(l) {
     if (clienteBan === false) { el('ud-stato').innerHTML = stato('av', 'Non si sa se è bloccato') + (l ? '' : ' ' + stato('ne', 'Senza Premium')); return; }
     if (clienteBan === undefined) { el('ud-stato').innerHTML = '<span class="m">Sto controllando se è bloccato…</span>'; return; }
-    el('ud-stato').innerHTML = clienteBan ? stato('er', 'Bloccato') : !l ? stato('ne', (currentUserDetail.licenses || []).some(licenzaScaduta) ? 'Scaduta' : 'Senza Premium') : l.status === 'past_due' ? stato('av', 'Pagamento in ritardo')
+    el('ud-stato').innerHTML = clienteBan ? stato('er', 'Bloccato') : !l ? stato('ne', (currentUserDetail.licenses || []).some(x => licenzaScaduta(x) && x.status === 'past_due') ? 'Pagamento in ritardo, periodo finito' : (currentUserDetail.licenses || []).some(licenzaScaduta) ? 'Scaduta' : 'Senza Premium') : l.status === 'past_due' ? stato('av', 'Pagamento in ritardo')
         : stato('ok', gruppoFonte(l.source) === 'prova' || l.is_trial ? 'In prova' : 'Premium attivo') + ((currentUserDetail.licenses || []).some(x => x.status === 'past_due') ? ' ' + stato('av', 'Altro pagamento in ritardo') : '');
 }
 function clienteStripeAvviso(l) {

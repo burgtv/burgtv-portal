@@ -16,7 +16,7 @@ function nomePagina(p) { const v = VOCI.find(x => x[0] === p); return v ? v[1] :
 /** Mostra una pagina. storia: 'nuova' (predefinito), 'sostituisci', 'ferma' (si arriva dal tasto indietro) */
 function vai(p, { storia = 'nuova', dati = null, riquadro = null } = {}) {
     if (!sezione(p)) p = 'oggi';
-    const uguale = p === paginaOra;
+    const uguale = p === paginaOra; if (!uguale) azioniLasciate();
     if (paginaOra === 'cliente' && p !== 'cliente') clienteLascia();
     document.querySelectorAll('.pagina').forEach(s => { s.hidden = s !== sezione(p); });
     paginaOra = p; sessionStorage.setItem('admin_tab', p);

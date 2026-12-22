@@ -42,5 +42,5 @@ const AZIONI_IT = { login: 'È entrato nel pannello', login_webauthn: 'È entrat
     sync_lookup: 'Ha cercato un gruppo di sincronizzazione', sync_revoke_pending: 'Ha scollegato un dispositivo dalla sincronizzazione', sync_ban: 'Ha bloccato un gruppo', sync_unban: 'Ha sbloccato un gruppo',
     sync_delete: 'Ha cancellato un gruppo', sync_delete_cancel: 'Ha annullato la cancellazione di un gruppo', sync_seat_key_set: 'Ha registrato una chiave nuova', security_events_resolve_bulk: 'Ha segnato come visti più eventi',
     security_event_resolve: 'Ha chiuso un evento di sicurezza', security_ban_device: 'Ha bloccato un dispositivo', security_ban_ip: 'Ha bloccato una rete', security_unban: 'Ha tolto un blocco',
-    importo_a_mano: 'Ha scritto un pagamento a mano', importo_a_mano_tolto: 'Ha tolto un pagamento a mano', avvisi_scelte: 'Ha cambiato gli avvisi' };
+    importo_a_mano: 'Ha scritto un pagamento a mano', importo_a_mano_tolto: 'Ha tolto un pagamento a mano', avvisi_scelte: 'Ha cambiato gli avvisi', contratto_visto: 'Ha aperto un recesso o una disdetta' };
 function azioneIt(a) { return AZIONI_IT[a] || String(a || '').replace(/_/g, ' '); }

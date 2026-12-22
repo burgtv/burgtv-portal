@@ -7,6 +7,7 @@ function apriFinestra(d, allaChiusura) {
 function chiudiFinestra(d) {   // la funzione di chiusura parte SUBITO e una volta sola: l'evento "close" arriva dopo, quando la finestra puo' essere gia' riaperta
     const f = d._chiusa; d._chiusa = null; d.classList.remove('show');
     if (d.open) d.close();
+    if (!document.querySelector('dialog[open]')) azioniLasciate();
     if (f) f();
 }
 function chiudiTutte() { document.querySelectorAll('dialog').forEach(d => { if (d.open || d.classList.contains('show')) chiudiFinestra(d); }); }
@@ -82,8 +83,9 @@ function azione({ titolo, testo = '', attenzione = '', succede = [], resta = [],
             const v = {}; e.classList.remove('show'); f.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
             for (const c of tutti) { const x = el('az-' + c.nome); v[c.nome] = c.spunta ? x.checked : x.value.trim(); }
             for (const c of tutti) { const m = c.valida ? c.valida(v[c.nome], v) : null; if (m) return no(m, c.nome); }
+            el('fatto').innerHTML = '';   // l'esito di un'azione di prima non deve sembrare quello di questa
             inCorso = true; d.dataset.occupata = '1'; okB.disabled = true; el('az-no').disabled = true; okB.textContent = 'Attendi…';
-            let r; try { r = await fai(v); } catch (x) { r = { ok: false, data: { error: 'Errore del pannello: ' + x.message } }; }
+            azioneAperta = [titolo, testo.split('\n')[0]].filter(Boolean).join(' '); let r; try { r = await fai(v); } catch (x) { r = { ok: false, data: { error: 'Errore del pannello: ' + x.message } }; }
             inCorso = false; delete d.dataset.occupata;
             if (r && r.ok) { esito = r.data || {}; if (d.open) chiudiFinestra(d); else resolve(esito); return; }
             const testoE = (r && r.data && r.data.error) || 'Operazione non riuscita.';

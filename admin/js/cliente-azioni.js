@@ -40,12 +40,12 @@ ACTIONS.bloccaCliente = () => udBanAccount();
 async function udBanAccount() {
     const chi = clienteMostrato(); if (!chi) return;
     const r = await azione({ titolo: 'Bloccare questo cliente?', testo: chi, succede: ['Niente Premium su TV, telefoni e iPhone collegati', 'Non può accedere né pagare', 'Vede solo: "Il Premium non è disponibile per questo account"'], resta: ['I dati non si cancellano', 'L\'abbonamento Stripe continua a incassare: annullalo a parte'], campi: [MOTIVO('es. rivendita della licenza')], ok: 'Blocca cliente', pericolo: true,
-        fai: v => api('admin/premium-ban-account', { session_token: session, email: chi, reason: v.reason, totp_code: v.totp_code }, NON_FAI) });
-    if (r) clienteFatto(chi, 'Cliente bloccato: le app se ne accorgono entro un minuto. L\'abbonamento Stripe NON è stato annullato.');
+        fai: async v => conRilettura(await api('admin/premium-ban-account', { session_token: session, email: chi, reason: v.reason, totp_code: v.totp_code }, NON_FAI), 'cliente', chi, true) });
+    if (r) clienteFatto(chi, 'Cliente bloccato: le app se ne accorgono entro un minuto. L\'abbonamento Stripe NON è stato annullato.' + daControllare(r));
 }
-ACTIONS.sbloccaCliente = async () => { const chi = clienteMostrato(); if (chi && await sbloccaAccount(chi)) clienteFatto(chi, 'Cliente sbloccato: il Premium torna al prossimo controllo delle app.'); };
+ACTIONS.sbloccaCliente = async () => { const chi = clienteMostrato(), r = chi && await sbloccaAccount(chi); if (r) clienteFatto(chi, 'Cliente sbloccato: il Premium torna al prossimo controllo delle app.' + daControllare(r)); };
 function sbloccaAccount(email) {
-    return azione({ titolo: 'Sbloccare questo cliente?', testo: email, succede: ['Il Premium torna su tutti i suoi dispositivi', 'Può di nuovo accedere e pagare'], ok: 'Sblocca', fai: v => api('admin/premium-unban-account', { session_token: session, email, totp_code: v.totp_code }, NON_FAI) });
+    return azione({ titolo: 'Sbloccare questo cliente?', testo: email, succede: ['Il Premium torna su tutti i suoi dispositivi', 'Può di nuovo accedere e pagare'], ok: 'Sblocca', fai: async v => conRilettura(await api('admin/premium-unban-account', { session_token: session, email, totp_code: v.totp_code }, NON_FAI), 'cliente', email, false) });
 }
 
 // ===== link per la password =====

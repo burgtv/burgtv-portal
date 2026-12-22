@@ -9,6 +9,9 @@ function emailGiudizio(d) {
     if (fermo || pieno) return { k: 'av', breve: 'In parte ferme', frase: 'Un servizio è fermo, le e-mail partono dall\'altro' };
     if (s.some(x => x.oggi_livello === 'giallo')) return { k: 'av', breve: 'Quasi al limite', frase: 'Quasi al limite di oggi' };
     if (s.some(x => x.mese_livello === 'giallo')) return { k: 'av', breve: 'Quasi al limite', frase: 'Quasi al limite del mese' };
+    const c = d.coda || {}, ore = c.in_coda && c.piu_vecchia ? Math.floor((Date.now() - new Date(c.piu_vecchia)) / 36e5) : 0, perse = s.reduce((a, x) => a + (Number(x.non_partite_oggi) || 0), 0);
+    if (ore > 26) return { k: 'av', breve: 'Coda ferma', frase: `${pl(c.in_coda, 'avviso aspetta', 'avvisi aspettano')} in coda da ${ore} ore: dopo 72 ore vengono tolti` };
+    if (perse) return { k: 'av', breve: 'Alcune non partite', frase: `${pl(perse, 'e-mail non partita', 'e-mail non partite')} oggi: guarda gli ultimi errori` };
     return { k: 'ok', breve: 'Funzionano', frase: 'Funzionano' };
 }
 function emDisegna(d, avvisi) {
