@@ -1,0 +1,42 @@
+/* Aggiunte del 22/12/2026: contrasto (A31), errori con Riprova (A8), scheda cliente e tabelle sul telefono (A18), registro. */
+:root{--error:#f87171;--accento-testo:#e58cc0}
+.tag{color:var(--accento-testo)}
+.tag.success{color:#34d399}
+a{color:var(--accento-testo)}
+.topbar .nav a.active{color:var(--accento-testo)}
+.sev-badge{display:inline-block;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.riga-errore{color:#fca5a5;font-size:13px;line-height:1.6;padding:6px 0}
+.riga-errore button{margin-left:8px}
+.icona{width:1.05em;height:1.05em;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.paese{display:inline-block;min-width:26px;margin-right:8px;font-size:11px;font-weight:600;color:var(--muted)}
+#sec-c-crit-box{cursor:pointer;text-align:left}
+#menu-telefono{display:none}
+/* scheda cliente: l'email lunga va a capo, la X resta sempre visibile */
+.modal-testa{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:sticky;top:-24px;margin:-24px -24px 16px;padding:18px 24px 12px;background:var(--bg2);z-index:2}
+.modal-testa h2{margin:0;min-width:0;overflow-wrap:anywhere}
+.modal-testa button{flex:0 0 auto}
+/* registro di una segnalazione */
+#rep-d-log{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5;max-height:60vh;overflow:auto;background:rgba(0,0,0,.3);padding:10px;border-radius:8px;border:1px solid var(--border);position:relative}
+.rep-riga::before{content:attr(data-n);display:inline-block;min-width:38px;padding-right:8px;text-align:right;color:var(--muted);user-select:none}
+.rep-errore{color:#fca5a5}
+.rep-trovata{background:rgba(251,191,36,.18)}
+.rep-qui{background:rgba(251,191,36,.45);color:#fff}
+.rep-barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--muted)}
+.rep-barra input[type=text]{flex:1;min-width:160px;margin:0;padding:8px 10px}
+@media(max-width:600px){
+  .topbar .nav{display:none}
+  #menu-telefono{display:block;order:3;width:100%;margin:0;background:var(--bg3)}
+  .modal-overlay{padding:8px}
+  .controls input[type=checkbox]{flex:0 0 auto;min-width:0;min-height:0;width:20px!important;height:20px;padding:0}
+  .device .info{min-width:0;overflow-wrap:anywhere}
+  .device .actions{flex-wrap:wrap;justify-content:flex-start}
+  .modal-testa{top:-18px;margin:-18px -18px 12px;padding:14px 18px 10px}
+  .modal-testa h2{font-size:15px}
+  .tab-schede,.tab-schede tbody,.tab-schede tr,.tab-schede td{display:block;width:100%;box-sizing:border-box}
+  .tab-schede{background:none;border:0;overflow:visible}
+  .tab-schede thead{display:none}
+  .tab-schede tr{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:10px}
+  .tab-schede td{border:0!important;padding:4px 0;max-width:none!important;white-space:normal!important;overflow-wrap:anywhere}
+  .tab-schede td[data-l]{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .tab-schede td[data-l]:not([data-l=""])::before{content:attr(data-l);flex:0 0 92px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+}
