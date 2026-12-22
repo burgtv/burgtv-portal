@@ -5,7 +5,8 @@ ACTIONS.nuovaLicenza = () => nuovaLicenza();
 /** "24.90", "24,90" -> centesimi; vuoto -> null; altro -> NaN */
 function centesimi(t) { const v = String(t || '').replace(/['\s]/g, '').replace(',', '.'); return !v ? null : /^\d{1,6}(\.\d{1,2})?$/.test(v) ? Math.round(Number(v) * 100) : NaN; }
 async function nuovaLicenza() {
-    const n = await numeriServer(30), importi = n.ok && n.data.importi_a_mano === true; let corpo = null, rotta = '';
+    const sa = await serverCapace(), importi = sa.nuovo === true; let corpo = null, rotta = '';
+    if (sa.nuovo === null) { avviso('Non si sa quale server risponde, quindi la licenza non si può preparare adesso. ' + sa.error, 'Nuova licenza'); return; }
     const valori = [{ nome: 'email', etichetta: 'E-mail del cliente', tipo: 'email', segnaposto: 'nome@esempio.ch', valida: v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? null : 'Scrivi l\'e-mail del cliente' },
         { nome: 'code', etichetta: 'Codice TV, solo se il cliente ce l\'ha sullo schermo', segnaposto: 'TV-XXXX', aiuto: 'Vuoto: il cliente riceve un\'e-mail con il link per la password e poi accede dall\'app.' },
         { nome: 'plan', etichetta: 'Piano', opzioni: [['permanent', 'Per sempre'], ['annual', 'Annuale (1 anno)']] },
@@ -24,7 +25,11 @@ async function nuovaLicenza() {
         r = await azione({ titolo: 'Attivare lo stesso?', testo: corpo.email, attenzione: r.message, codice: false, pericolo: true, ok: 'Attiva lo stesso', fai: () => api(rotta, { ...corpo, confirm: true }, NON_FAI) });
         if (!r) return;
     }
-    const importo = !corpo.importo_cents ? '' : r.importo_salvato ? ` Importo salvato: ${soldi(corpo.importo_cents, corpo.importo_valuta)}.` : ' ATTENZIONE: l\'importo NON è stato salvato.';
-    avviso(`${r.message || 'Licenza attivata'}. ${r.old_password_disabled ? 'La vecchia password non vale più. ' : ''}${r.link_message || ''} ${corpo.code ? 'L\'app sulla TV si attiva da sola entro pochi secondi.' : 'Il cliente accede dall\'app con e-mail e password: il dispositivo si aggancia da solo.'}${importo}`, corpo.email);
+    const pagato = soldi(corpo.importo_cents, corpo.importo_valuta), importo = !corpo.importo_cents ? '' : r.importo_salvato ? ` Importo salvato: ${pagato}.`
+        : `\n\nL'importo di ${pagato} non è ancora salvato${r.importo_salvato === null ? ': il database non ha risposto' : ', perché il cliente aveva già una licenza'}.`;
+    const testo = `${r.message || 'Licenza attivata'}. ${r.old_password_disabled ? 'La vecchia password non vale più. ' : ''}${r.link_message || ''} ${corpo.code ? 'L\'app sulla TV si attiva da sola entro pochi secondi.' : 'Il cliente accede dall\'app con e-mail e password: il dispositivo si aggancia da solo.'}${importo}`;
     numeriMemoria = {}; if (paginaOra === 'clienti') CARICA.clienti();
+    if (!corpo.importo_cents || r.importo_salvato) { avviso(testo, corpo.email); return; }
+    // rinnovo o cambio pagato: l'importo si aggiunge alla licenza che c'e' gia'
+    if (await askConfirm({ title: corpo.email, text: testo, ok: 'Aggiungi il pagamento', cancel: 'Chiudi' })) pagamentoFinestra(corpo.email, { importo_cents: corpo.importo_cents, valuta: corpo.importo_valuta, metodo: corpo.reason });
 }

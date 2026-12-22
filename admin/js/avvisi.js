@@ -16,6 +16,7 @@ function avvDisegna(box) {
     const d = avvDati, scelte = d ? d.scelte : {}, spento = !d;
     const ore = (id, v) => `<select id="${id}"${spento ? ' disabled' : ''}>${Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === v ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select>`;
     box.innerHTML = `<div class="st">${spento ? nota('av', `La scelta degli avvisi si può fare ${SERVE_SERVER}. Fino ad allora Telegram continua come oggi. Qui sotto vedi il consiglio.`) : !d.attivi ? nota('in', '<b>Le scelte sono spente.</b> Telegram continua come oggi: sicurezza, backup ed e-mail. Partono quando premi "Salva e accendi".') : nota('ok', `Scelte accese${d.da ? ' dal ' + esc(dataOra(d.da)) : ''}.`)}
+        ${d && d.file_ok === false ? nota('er', '<b>Backup e sicurezza non seguono queste scelte.</b> Il server non riesce a scrivere il file che leggono (stato/avvisi.json): continuano ad avvisare come prima. Premi Salva per riprovare; se resta così chiedi a Claude.') : ''}
         ${d && !d.telegram ? nota('av', 'Telegram non è collegato al server: gli avvisi arrivano solo nel pannello.') : ''}
         <section class="riq"><header><h2>Dove arriva ogni avviso</h2></header><table class="sc tab-scelte"><caption class="nas">Scelte per ogni evento</caption><thead><tr><th scope="col">Evento</th><th scope="col">Dove</th><th scope="col">Consiglio</th></tr></thead><tbody>
         ${AVV_EVENTI.map(([k, c, perche]) => `<tr><td><b id="avv-n-${k}">${NOT_TIPI[k]}</b></td><td><select data-avv="${k}" aria-labelledby="avv-n-${k}"${spento ? ' disabled' : ''}>${AVV_DOVE.map(([v, t]) => `<option value="${v}"${v === (scelte[k] || c) ? ' selected' : ''}>${t}</option>`).join('')}</select></td><td class="m">${AVV_DOVE.find(x => x[0] === c)[1]}. ${perche}.</td></tr>`).join('')}</tbody></table></section>
@@ -30,7 +31,7 @@ async function avvSalva(attivi) {
     const s = avvLeggi(), muti = AVV_EVENTI.filter(([k, c]) => attivi && c === 'entrambi' && s.scelte[k] === 'niente').map(([k]) => NOT_TIPI[k]);
     const r = await azione({ titolo: attivi ? 'Salvare gli avvisi?' : 'Spegnere le scelte?', attenzione: muti.length ? `Non saprai più niente di: ${muti.join(', ')}.` : '', succede: attivi ? ['Da adesso Telegram segue queste scelte, anche per sicurezza, backup ed e-mail'] : ['Telegram torna come prima: sicurezza, backup ed e-mail'], ok: attivi ? 'Salva' : 'Spegni',
         fai: v => api('admin/avvisi-salva', { session_token: session, ...s, attivi, totp_code: v.totp_code }, NIENTE_RICHIESTA) });
-    if (r) { fatto(attivi ? 'Avvisi salvati.' : 'Scelte spente.'); CARICA.avvisi(); }
+    if (r) { const m = r.file_scritto === false; fatto((attivi ? 'Avvisi salvati' : 'Scelte spente') + (m ? ', ma non per backup e sicurezza: il server non riesce a scrivere il loro file. Continuano come prima.' : '.'), m ? 'av' : 'ok'); CARICA.avvisi(); }
 }
 ACTIONS.salvaAvvisi = () => avvSalva(true);
 ACTIONS.spegniAvvisi = () => avvSalva(false);

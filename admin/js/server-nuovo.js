@@ -8,6 +8,13 @@ async function chiediNuovo(rotta, corpo = {}) {
     const manca = status === 404 && data.error === 'Not found' || ok && data.versione === undefined;
     return { ok: ok && !manca, manca, data, error: data.error };
 }
+/** Che cosa sa fare il server che risponde ADESSO: true = nuovo, false = di oggi, null = non si sa (e perche'). Da chiedere prima di
+ *  spiegare un'azione: una scheda del browser puo' restare aperta mentre il server cambia. */
+async function serverCapace() {
+    const r = await chiediNuovo('admin/capacita');
+    if (r.ok) SERVER_NUOVO = true; else if (r.manca) SERVER_NUOVO = false;
+    return { nuovo: r.ok ? true : r.manca ? false : null, error: r.error };
+}
 /** Numeri del periodo (rotta admin/numeri). La stessa risposta vale un minuto: Oggi, Clienti e Numeri la chiedono insieme. */
 function numeriServer(giorni = 30, fresco = false) {
     const m = numeriMemoria[giorni];

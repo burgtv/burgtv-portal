@@ -3,7 +3,7 @@ let myAdminId = null;
 CARICA.accessi = () => { renderBioSettings(); loadAdmins(); if (!el('log-tbody').dataset.pronto) logOffset = 0; loadLog(); dateCarica(); };
 ACTIONS.riprovaAdmin = () => loadAdmins();
 function adminFalliti(righe) {   // A27: accessi al pannello non riusciti
-    el('admins-falliti').innerHTML = !righe ? '' : `<details style="margin-top:12px"${righe.length ? ' open' : ''}><summary>Accessi non riusciti, ultimi 30 giorni: ${righe.length}</summary>${righe.length ? `<ul class="voci">${righe.map(x => `<li><div class="corpo">${esc(x.email_tried || 'e-mail non indicata')}<small>${esc(quando(x.attempted_at))} · ${esc(String(x.ip || '').replace(/\/\d+$/, ''))}</small></div></li>`).join('')}</ul>` : ''}</details>`;
+    el('admins-falliti').innerHTML = !righe ? '<p class="m" style="margin-top:12px">Accessi non riusciti: non disponibili.</p>' : `<details style="margin-top:12px"${righe.length ? ' open' : ''}><summary>Accessi non riusciti, ultimi 30 giorni: ${righe.length}</summary>${righe.length ? `<ul class="voci">${righe.map(x => `<li><div class="corpo">${esc(x.email_tried || 'e-mail non indicata')}<small>${esc(quando(x.attempted_at))} · ${esc(String(x.ip || '').replace(/\/\d+$/, ''))}</small></div></li>`).join('')}</ul>` : ''}</details>`;
 }
 async function loadAdmins() {
     const box = el('admins-tbody'); box.innerHTML = caricando(2);

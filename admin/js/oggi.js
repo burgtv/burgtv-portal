@@ -18,11 +18,12 @@ function oggiGuardare() {
     const TANTI = { segnalazione: 'segnalazioni nuove', pagamento: 'pagamenti non riusciti', acquisto: 'avvisi di acquisto', sicurezza: 'eventi di sicurezza gravi da vedere', scadenza: 'licenze in scadenza che non si rinnovano da sole', cancellazione: 'account cancellati dai clienti' };
     const DOVE = { segnalazione: ['segnalazioni'], pagamento: ['clienti', { gruppo: 'ritardo' }], sicurezza: ['sicurezza'], scadenza: ['clienti', { gruppo: 'scadono' }], acquisto: ['notifiche'], cancellazione: ['notifiche'] };
     const righe = [...gruppi.values()].sort((a, b) => NOT_PESO[a[0].gravita] - NOT_PESO[b[0].gravita]).map(g => {
-        if (g.length === 1 || !TANTI[g[0].tipo]) return g.map(n => notificaHtml(n, false)).join('');
+        if (g.length === 1 || !TANTI[g[0].tipo] || g[0].tipo === 'sicurezza' && g[0].gravita !== 'grave') return g.map(n => notificaHtml(n, false)).join('');
         const n = g[0], mancanti = n.tipo === 'segnalazione' && n.gravita === 'attenzione', [p, d] = DOVE[n.tipo];
         return `<li class="az"><span class="st-i ${n.gravita === 'grave' ? 'er-t' : n.gravita === 'attenzione' ? 'av-t' : 'ne-t'}">${ic(NOT_ICONA[n.gravita])}</span><div class="corpo"><b>${g.length} ${TANTI[n.tipo]}${mancanti ? ', senza registro' : ''}</b><small>${mancanti ? 'Serve chiedere al cliente di rimandarle' : n.tipo === 'pagamento' ? 'Stripe ha provato a incassare e non ci è riuscito' : n.tipo === 'scadenza' ? 'Entro 30 giorni: vanno rinnovate a mano' : n.tipo === 'acquisto' && !n.quando ? 'Negli ultimi 7 giorni, rinnovi compresi' : esc(n.quando ? 'Più recente: ' + quando(g.map(x => x.quando).sort().pop()) : n.testo)}</small></div><button type="button" class="b s" data-act="oggiVai" data-p="${p}" data-g="${d ? d.gruppo : ''}">Vedi tutte</button></li>`;
     });
-    box.innerHTML = (notErrore ? erroreHtml(notErrore, 'riprovaNotifiche') : '') + (righe.length ? `<ul class="voci">${righe.join('')}</ul>` : notErrore ? '' : vuoto('Niente da fare', 'Nessun problema aperto, nessun pagamento in ritardo, nessuna segnalazione da leggere.'));
+    const manca = notificheNonLette();
+    box.innerHTML = manca + (righe.length ? `<ul class="voci">${righe.join('')}</ul>` : manca ? '' : vuoto('Niente da fare', 'Nessun problema aperto, nessun pagamento in ritardo, nessuna segnalazione da leggere.'));
 }
 ACTIONS.oggiVai = d => vai(d.p, { dati: d.g ? { gruppo: d.g } : null });
 
@@ -34,9 +35,9 @@ function oggiServizi(vivo) {
     const s = session, chiedi = (rotta, corpo = {}) => api(rotta, { session_token: s, ...corpo });
     chiedi('admin/system-stats').then(r => {
         if (!r.ok) return muto('sistema', r);
-        const v = r.data.vps || {}, peggio = ['red', 'yellow'].find(c => [v.ram, v.disk, v.load, r.data.db && r.data.db.connections].some(x => x && x.status === c));
+        const v = r.data.vps || {}, misure = [v.ram, v.disk, v.load, r.data.db && r.data.db.connections], peggio = ['red', 'yellow'].find(c => misure.some(x => x && x.status === c));
         if (r.data.db && r.data.db.risponde === false) return metti('sistema', stato('er', 'Database muto'), 'non ha risposto alla misura');
-        metti('sistema', peggio === 'red' ? stato('er', 'Sotto sforzo') : peggio ? stato('av', 'Da tenere d\'occhio') : stato('ok', 'Funziona'), v.uptime_seconds ? 'acceso da ' + durata(v.uptime_seconds) : 'non si sa da quando è acceso');
+        metti('sistema', peggio === 'red' ? stato('er', 'Sotto sforzo') : peggio ? stato('av', 'Da tenere d\'occhio') : misure.every(Boolean) ? stato('ok', 'Funziona') : stato('av', 'Misura incompleta'), v.uptime_seconds ? 'acceso da ' + durata(v.uptime_seconds) : 'non si sa da quando è acceso');
     });
     chiedi('admin/backup-status').then(r => { if (!r.ok) return muto('backup', r); const b = backupGiudizio(r.data); metti('backup', stato(b.k, b.breve), r.data.ultimo_ok ? quando(r.data.ultimo_ok.quando) : 'nessuno riuscito'); });
     chiedi('admin/email-stats').then(r => { if (!r.ok) return muto('email', r); const e = emailGiudizio(r.data), x = (r.data.servizi || [])[0]; metti('email', stato(e.k, e.breve), x ? `${x.oggi} su ${x.limite_giorno} oggi` : ''); });
@@ -54,7 +55,7 @@ async function oggiNumeri(vivo) {
     if (!s.ok && !v.ok && !n.ok) { box.innerHTML = erroreHtml(s.data.error, 'riprovaOggi'); return; }
     const inc = incassoStripe(n, v.ok ? v.data : null), ap = n.ok ? n.data.apple : null, prove = s.ok && s.data.ios_trials;
     box.innerHTML = `<div class="gr4" style="gap:18px 24px">${[
-        tileDentro('Incasso Stripe, tolti i rimborsi', inc.valore, inc.sotto, 'non disponibile'),
+        tileDentro('Incasso Stripe, tolti i rimborsi', inc.valore, inc.sotto + (n.ok ? incassoAMano(n.data) : ''), 'non disponibile'),
         ap ? tileDentro('Acquisti Apple nuovi', fmtNum(ap.nuovi), 'l\'incasso si legge su App Store Connect') : tileDentro('Acquisti Apple nuovi', null, 'rinnovi esclusi', SERVE_SERVER),
         n.ok ? tileDentro('Clienti nuovi', fmtNum(n.data.clienti.nuovi), `${fmtNum(n.data.clienti.nuovi_7)} negli ultimi 7 giorni`) : tileDentro('Clienti nuovi', null, '', SERVE_SERVER),
         tileDentro('Prove Apple iniziate', prove ? fmtNum(prove.ultimi_30g) : null, 'su iPhone, iPad e Apple TV')].map(x => `<div class="tile">${x}</div>`).join('')}</div>${s.ok ? '' : erroreHtml(s.data.error, 'riprovaOggi')}`;
@@ -67,6 +68,12 @@ function incassoStripe(n, vendite) {
     }
     const r = vendite && vendite.revenue; if (!r) return { valore: null, sotto: '' };
     return { valore: esc(soldi(r.net_cents, r.currency)), sotto: `${pl(r.payments || 0, 'pagamento', 'pagamenti')}, rinnovi compresi. Se ci sono altre valute sono sommate insieme` };
+}
+/** TWINT, contanti e bonifico stanno vicino a Stripe: insieme rispondono a "quanto ho incassato?" (Apple si legge da Apple) */
+function incassoAMano(d) {
+    const m = {}; d.a_mano.per_valuta.forEach(x => { m[x.valuta] = (m[x.valuta] || 0) + Number(x.importo); });
+    const t = Object.entries(m).map(([v, c]) => esc(soldi(c, v))), senza = d.a_mano.senza_importo;
+    return `<br>A mano: ${t.length ? t.join(', ') : 'niente'}${senza ? `, più ${pl(senza, 'licenza', 'licenze')} senza importo` : ''}`;
 }
 async function oggiClienti(vivo) {
     const box = el('oggi-clienti'); box.innerHTML = caricando(3);

@@ -24,16 +24,18 @@ ACTIONS.bloccaApple = async () => {
 };
 ACTIONS.unbanApple = async d => { if (await azione({ titolo: 'Sbloccare questo acquisto Apple?', testo: d.tx, succede: ['I suoi dispositivi riprendono il Premium al prossimo controllo'], ok: 'Sblocca', fai: v => api('admin/premium-unban-apple', { session_token: session, original_transaction_id: d.tx, totp_code: v.totp_code }, NIENTE_RICHIESTA) })) { fatto('Acquisto sbloccato.'); vediBloccati(); } };
 ACTIONS.banDevice = async d => {
+    let visto = true;
     const r = await azione({ titolo: 'Bloccare questo dispositivo?', testo: d.device, attenzione: d.nv ? 'Evento non verificato: il dispositivo potrebbe essere di un cliente che non c\'entra.' : '', succede: ['Perde il Premium su TV, iPhone o Android', 'Non si può più aggiungere a una licenza'], resta: ['La licenza e gli altri dispositivi del cliente'], campi: [MOTIVO('es. app modificata')], ok: 'Blocca dispositivo', pericolo: true,
-        fai: async v => { const x = await api('admin/security-action-ban-device', { session_token: session, device_id: d.device, reason: v.reason, totp_code: v.totp_code }, NIENTE_RICHIESTA); if (x.ok) await api('admin/security-event-resolve', { session_token: session, id: Number(d.event), notes: `Dispositivo bloccato: ${v.reason}` }); return x; } });
-    if (r) { closeModal(); fatto('Dispositivo bloccato.'); loadSecurity(); vediBloccati(); }
+        fai: async v => { const x = await api('admin/security-action-ban-device', { session_token: session, device_id: d.device, reason: v.reason, totp_code: v.totp_code }, NIENTE_RICHIESTA); if (x.ok) await api('admin/security-event-resolve', { session_token: session, id: Number(d.event), notes: `Dispositivo bloccato: ${v.reason}` }).then(y => { visto = y.ok; }); return x; } });
+    if (r) { closeModal(); fatto('Dispositivo bloccato.' + (visto ? '' : ' L\'evento però è rimasto "da vedere": segnalo tu.'), visto ? 'ok' : 'av'); loadSecurity(); vediBloccati(); }
 };
 ACTIONS.banIp = async d => {
-    let ore = 0;
+    let ore = 0, visto = true;
     const r = await azione({ titolo: 'Bloccare questa rete?', testo: d.ip + (d.ip.includes(':') ? '\nÈ un indirizzo IPv6: si blocca tutta la sua rete /64.' : ''), succede: ['Chi usa questa rete non raggiunge più il server: niente accesso e niente Premium'], resta: ['Il pannello resta raggiungibile'],
-        campi: [{ nome: 'dur', etichetta: 'Per quanto', opzioni: [['24', '24 ore'], ['168', '7 giorni'], ['720', '30 giorni'], ['0', 'Senza scadenza'], ['altro', 'Altro numero di ore']] }, { nome: 'ore', etichetta: 'Quante ore, solo se hai scelto "Altro"', numeri: true, segnaposto: 'da 1 a 8760', valida: (v, t) => t.dur !== 'altro' ? null : /^\d{1,4}$/.test(v) && Number(v) >= 1 && Number(v) <= 8760 ? null : 'Scrivi un numero di ore da 1 a 8760' }], codice: false, ok: 'Blocca rete', pericolo: true,
-        fai: async v => { ore = Number(v.dur === 'altro' ? v.ore : v.dur); const x = await api('admin/security-action-ban-ip', { session_token: session, ip: d.ip, expires_hours: ore }); if (x.ok) await api('admin/security-event-resolve', { session_token: session, id: Number(d.event), notes: ore ? `Rete bloccata per ${ore} ore` : 'Rete bloccata senza scadenza' }); return x; } });
-    if (r) { closeModal(); fatto(ore ? `Rete bloccata per ${ore} ore.` : 'Rete bloccata senza scadenza.'); loadSecurity(); vediBloccati(); }
+        campi: [{ nome: 'dur', etichetta: 'Per quanto', opzioni: [['24', '24 ore'], ['168', '7 giorni'], ['720', '30 giorni'], ['0', 'Senza scadenza'], ['altro', 'Altro numero di ore']] }, { nome: 'ore', etichetta: 'Quante ore, solo se hai scelto "Altro"', numeri: true, segnaposto: 'da 1 a 8760', valida: (v, t) => t.dur !== 'altro' ? null : /^\d{1,4}$/.test(v) && Number(v) >= 1 && Number(v) <= 8760 ? null : 'Scrivi un numero di ore da 1 a 8760' },
+            { nome: 'totp_code', etichetta: 'Codice di sicurezza, solo per "Senza scadenza"', segnaposto: '000000', numeri: true, classe: 'sei', completa: 'one-time-code', max: 6, valida: (v, t) => t.dur === '0' ? SEI_CIFRE(v) : null }], codice: false, ok: 'Blocca rete', pericolo: true,
+        fai: async v => { ore = Number(v.dur === 'altro' ? v.ore : v.dur); const x = await api('admin/security-action-ban-ip', { session_token: session, ip: d.ip, expires_hours: ore, ...(ore ? {} : { totp_code: v.totp_code }) }, NIENTE_RICHIESTA); if (x.ok) await api('admin/security-event-resolve', { session_token: session, id: Number(d.event), notes: ore ? `Rete bloccata per ${ore} ore` : 'Rete bloccata senza scadenza' }).then(y => { visto = y.ok; }); return x; } });
+    if (r) { closeModal(); fatto((ore ? `Rete bloccata per ${ore} ore.` : 'Rete bloccata senza scadenza.') + (visto ? '' : ' L\'evento però è rimasto "da vedere": segnalo tu.'), visto ? 'ok' : 'av'); loadSecurity(); vediBloccati(); }
 };
 ACTIONS.unbanDevice = d => unbanDevice(d.device);
 async function unbanDevice(device_id) {

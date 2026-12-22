@@ -4,10 +4,13 @@ const NON_FAI = NIENTE_RICHIESTA;   // il codice sbagliato lo mostra la finestra
 /** Dopo un'azione riuscita: rilegge la scheda se e' ancora quella, altrimenti lo dice con il nome del cliente */
 function clienteFatto(chi, testo) { if (clienteMostrato() === chi || (paginaOra === 'cliente' && currentUserEmail === chi)) openUser(chi, testo); else avviso(testo, chi); }
 
-ACTIONS.removeDevice = d => udRemoveDevice(d.id, d.name);
-async function udRemoveDevice(deviceId, nome) {
+ACTIONS.removeDevice = (d, b) => udRemoveDevice(d.id, d.name, b);
+async function udRemoveDevice(deviceId, nome, btn) {
     const chi = clienteMostrato(); if (!chi) return;
-    const r = await azione({ titolo: 'Rimuovere questo dispositivo?', testo: `${nome}, di ${chi}`, succede: ['Perde il Premium al prossimo controllo dell\'app', 'Si libera un posto su 5'], resta: ['La licenza e gli altri dispositivi', 'Il cliente può ricollegarlo accedendo di nuovo'], ok: 'Rimuovi', pericolo: true,
+    // una TV con l'app vecchia e' scritta anche sulla licenza: solo il server nuovo toglie tutte e due le scritte
+    const vecchia = !/^(t1-|m1-)/.test(deviceId || ''), sa = vecchia ? await primaChiedi(btn, serverCapace) : { nuovo: true }; if (clienteMostrato() !== chi) return;
+    const perde = sa.nuovo ? 'Perde il Premium al prossimo controllo dell\'app' : 'Esce dall\'elenco. È una TV con l\'app vecchia: con il server di oggi può tenere il Premium';
+    const r = await azione({ titolo: 'Rimuovere questo dispositivo?', testo: `${nome}, di ${chi}`, succede: [perde, 'Si libera un posto su 5'], resta: ['La licenza e gli altri dispositivi', 'Il cliente può ricollegarlo accedendo di nuovo'], ok: 'Rimuovi', pericolo: true,
         fai: v => api('admin/remove-device', { session_token: session, target_email: chi, device_id: deviceId, totp_code: v.totp_code }, NON_FAI) });
     if (r) clienteFatto(chi, `Dispositivo "${nome}" rimosso.`);
 }
@@ -21,7 +24,7 @@ ACTIONS.passwordAMano = () => udResetPassword();
 async function udResetPassword() {
     const chi = clienteMostrato(); if (!chi) return;
     const r = await azione({ titolo: 'Impostare una password a mano?', testo: chi, attenzione: 'La password passa per le tue mani. Con "Invia link per la password" il cliente la sceglie da solo e tu non la vedi mai.', succede: ['Si chiudono tutti i suoi accessi', 'Riceve un\'e-mail: "la password è cambiata"'],
-        campi: [{ nome: 'pw', etichetta: 'Password nuova, almeno 8 caratteri', tipo: 'password', completa: 'new-password', valida: v => v.length >= 8 ? null : 'Almeno 8 caratteri' }, { nome: 'lang', etichetta: 'Lingua dell\'avviso', opzioni: LINGUE }], ok: 'Imposta password', pericolo: true,
+        campi: [{ nome: 'pw', etichetta: 'Password nuova, almeno 8 caratteri', tipo: 'password', completa: 'new-password', valida: v => v.length >= 8 ? null : 'Almeno 8 caratteri' }, { nome: 'lang', etichetta: 'Lingua dell\'avviso', opzioni: lingueDi(currentUserDetail.lingua) }], ok: 'Imposta password', pericolo: true,
         fai: v => api('admin/password-reset', { session_token: session, target_email: chi, new_password: v.pw, totp_code: v.totp_code, ...(v.lang ? { lang: v.lang } : {}) }, NON_FAI) });
     if (r) clienteEsito(chi, 'Password aggiornata e accessi del cliente chiusi. Comunicagliela a voce o per telefono, non per e-mail.', true);
 }
@@ -32,18 +35,6 @@ async function udCancelSub() {
         campi: [{ nome: 'mode', etichetta: 'Quando finisce il Premium', opzioni: [['period_end', 'Alla fine del periodo già pagato'], ['now', 'Subito']] }], ok: 'Annulla abbonamento', pericolo: true,
         fai: v => api('admin/cancel-sub', { session_token: session, target_email: chi, mode: v.mode, totp_code: v.totp_code }, NON_FAI) });
     if (r) clienteFatto(chi, (r.message || 'Abbonamento aggiornato su Stripe') + (r.ends_at ? ` Fine: ${dataIt(r.ends_at)}.` : ''));   // A11: l'esito resta
-}
-ACTIONS.eliminaCliente = () => udCleanup();
-async function udCleanup() {
-    const chi = clienteMostrato(); if (!chi) return;
-    if (SERVER_NUOVO === null) await numeriServer(30);   // il server nuovo cancella come il portale clienti: chiude anche Stripe e avvisa il cliente
-    const stripe = SERVER_NUOVO === true ? ['Se c\'è un abbonamento Stripe si chiude subito, senza rimborso', 'Il cliente riceve la ricevuta della cancellazione per e-mail'] : ['Se c\'è un abbonamento Stripe attivo non si elimina niente: prima va annullato'];
-    const r = await azione({ titolo: 'Eliminare questo account?', testo: chi, succede: ['Si cancellano account, licenze, dispositivi e accessi', 'Non si può tornare indietro', ...stripe],
-        resta: ['Il registro delle azioni e i dati dei pagamenti in Stripe, per obbligo di legge'], campi: [{ nome: 'conferma', etichetta: 'Per confermare riscrivi l\'e-mail del cliente', segnaposto: chi, valida: v => v.toLowerCase() === chi.toLowerCase() ? null : 'Non è l\'e-mail di questo cliente' }], ok: 'Elimina per sempre', pericolo: true,
-        fai: v => api('admin/cleanup-account', { session_token: session, target_email: chi, confirm_email: v.conferma, totp_code: v.totp_code }, NON_FAI) });
-    if (!r) return;
-    if (currentUserEmail === chi) vai('clienti', { storia: 'sostituisci' });
-    if (r.in_sospeso) avviso('Account eliminato. La chiusura dell\'abbonamento Stripe non è ancora riuscita: il server ci riprova da solo e avvisa se non ce la fa.', chi); else fatto(`Account ${chi} eliminato.${r.abbonamento_chiuso ? ' Abbonamento Stripe chiuso.' : ''}`);
 }
 ACTIONS.bloccaCliente = () => udBanAccount();
 async function udBanAccount() {
@@ -58,7 +49,6 @@ function sbloccaAccount(email) {
 }
 
 // ===== link per la password =====
-el('rl-lang').innerHTML = LINGUE.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
 ACTIONS.linkPassword = () => openResetLink();
 ACTIONS.chiudiLink = () => chiudiFinestra(el('rl-modal'));
 ACTIONS.inviaLink = () => doSendResetLink();
@@ -67,6 +57,7 @@ ACTIONS.ricopiaLink = async () => { const v = el('rl-link').value; if (v) err('r
 function openResetLink() {
     rlEmail = clienteMostrato(); if (!rlEmail) return;
     const chi = rlEmail; let usato = false; clearCopiedLink();
+    el('rl-lang').innerHTML = lingueDi(currentUserDetail.lingua).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
     el('rl-email').textContent = chi; clearErr('rl-err'); clearErr('rl-ok'); el('rl-btn').disabled = false; el('rl-copia').open = false;
     apriFinestra(el('rl-modal'), () => { usato = el('rl-ok').classList.contains('show') || !el('rl-copybox').hidden; clearCopiedLink(); if (usato && currentUserEmail === chi) clienteCarica(chi); });
 }

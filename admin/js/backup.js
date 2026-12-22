@@ -36,6 +36,7 @@ function backupGiudizio(d) {
     const tf = d.ultimo_tentativo && d.ultimo_tentativo.esito === 'errore' && (!d.ultimo_ok || new Date(d.ultimo_tentativo.quando) > new Date(d.ultimo_ok.quando)), ore = d.ultimo_ok ? d.ultimo_ok.ore_fa : null;
     if (d.stato !== 'verde') return { k: 'er', breve: 'Manca', frase: 'Manca un backup recente' };
     if (tf) return { k: 'av', breve: 'Ultimo non riuscito', frase: `L'ultimo tentativo non è riuscito. C'è ancora un backup riuscito di ${brOre(ore)}` };
+    if (d.controllo && d.controllo.in_ritardo) return { k: 'av', breve: 'Controllo fermo', frase: `L'ultimo riuscito che si conosce è di ${brOre(ore)}, ma il controllo automatico è fermo` };
     return { k: 'ok', breve: 'Riuscito', frase: ore != null && ore < 20 ? 'Riuscito questa notte' : `L'ultimo riuscito è di ${brOre(ore)}` };
 }
 /** Spazio quando le copie vecchie spariscono da sole; dice anche se la conservazione non torna */

@@ -32,7 +32,7 @@ document.getElementById('contenuto').insertAdjacentHTML('beforeend', `
         <label class="c">Cerca per e-mail<input type="search" id="users-search" placeholder="es. rossi" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
         <div class="scelte scorre" id="users-scelte" role="group" aria-label="Mostra"></div>
         <details id="users-altri"><summary>Altri filtri</summary><div class="filtri">
-            <label class="c">Come lo ha<select id="users-source-filter"><option value="">Tutti</option><option value="stripe_abbonamento">Stripe, abbonamento</option><option value="stripe_una_tantum">Stripe, una volta</option><option value="manuale">Dato a mano (tutti)</option><option value="manuale_regalo">Regalo</option><option value="manuale_twint">TWINT</option><option value="manuale_contanti">Contanti</option><option value="manuale_bonifico">Bonifico</option><option value="prova">Prova</option></select></label>
+            <label class="c">Come lo ha<select id="users-source-filter"><option value="">Tutti</option><option value="stripe_abbonamento">Stripe, abbonamento</option><option value="stripe_una_tantum">Stripe, una volta</option><option value="manuale">Dato a mano (tutti)</option><option value="manuale_regalo">Regalo</option><option value="manuale_twint">TWINT</option><option value="manuale_contanti">Contanti</option><option value="manuale_bonifico">Bonifico</option><option value="manuale_altro">Altro motivo</option><option value="prova">Prova</option></select></label>
             <label class="c">Piano<select id="users-plan-filter"><option value="">Tutti</option><option value="permanent">Per sempre</option><option value="lifetime">A vita (vecchio nome)</option><option value="annual">Annuale</option><option value="subscription">Abbonamento</option></select></label>
             <label class="c">Stato della licenza<select id="users-status-filter"><option value="">Tutti</option><option value="active">Attiva</option><option value="past_due">Pagamento in ritardo</option><option value="cancelled">Annullata</option><option value="expired">Scaduta</option><option value="refunded">Rimborsata</option><option value="trial_expired">Prova scaduta</option></select></label>
             <label class="sp"><input type="checkbox" id="users-expiring"> Scadono entro 30 giorni</label>
@@ -58,7 +58,7 @@ document.getElementById('contenuto').insertAdjacentHTML('beforeend', `
     <div class="st">
         <div class="err" id="ud-err" role="alert"></div><div class="ok" id="ud-ok" role="status"></div>
         <section class="riq"><header><h2>Premium</h2></header><div id="ud-info"></div>
-            <div class="azioni ud-azioni" style="margin-top:18px"><button class="b" data-act="cambiaPiano">Cambia piano</button><button class="b" data-act="linkPassword">Invia link per la password</button><span id="ud-stripe"></span></div></section>
+            <div class="azioni ud-azioni" style="margin-top:18px"><button class="b" data-act="cambiaPiano">Cambia piano</button><button class="b" data-act="linkPassword">Invia link per la password</button><span id="ud-stripe"></span></div><div id="ud-pagamenti" class="ud-azioni"></div></section>
         <div class="gr2"><section class="riq"><header><h2 id="ud-disp-titolo">Dispositivi</h2></header><div id="ud-devices"></div></section>
             <section class="riq"><header><h2>Storia</h2></header><div id="ud-history"></div></section></div>
         <section class="riq"><header><h2>Azioni che tolgono qualcosa al cliente</h2></header><ul class="voci ud-azioni">

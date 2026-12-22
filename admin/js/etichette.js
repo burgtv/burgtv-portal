@@ -9,14 +9,19 @@ function sourceIt(src) {
     if (src === 'stripe_una_tantum') return 'Stripe, una volta';
     if (src === 'prova') return 'Prova';
     const m = /^manuale_?(.*)$/.exec(src);
-    return m ? (m[1] ? MANO_IT[m[1]] || m[1] : 'Data a mano, motivo non indicato') : src;
+    return m ? (m[1] ? MANO_IT[m[1]] || m[1] : 'Data a mano, senza motivo') : src;
 }
 const PAGATE = new Set(['stripe_abbonamento', 'stripe_una_tantum', 'manuale_twint', 'manuale_contanti', 'manuale_bonifico']);
 /** pagata | regalo | prova | altro: mai regali e prove in mezzo a chi paga */
 function gruppoFonte(src) { return PAGATE.has(src) ? 'pagata' : src === 'manuale_regalo' ? 'regalo' : /prova/.test(src || '') ? 'prova' : 'altro'; }
 const STRIPE_IT = { active: 'attivo', past_due: 'pagamento in ritardo', trialing: 'in prova', canceled: 'annullato', unpaid: 'non pagato', incomplete: 'non completato', incomplete_expired: 'mai pagato', paused: 'in pausa' };
 const OGNI_IT = { year: 'all\'anno', month: 'al mese', week: 'a settimana', day: 'al giorno' };
-const LINGUE = [['', 'Quella del cliente (automatica)'], ['it', 'Italiano'], ['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español'], ['pt', 'Português'], ['tr', 'Türkçe'], ['nl', 'Nederlands'], ['pl', 'Polski'], ['ru', 'Русский'], ['ar', 'العربية']];
+const LINGUE = [['', 'Quella del cliente; se non si sa, italiano'], ['it', 'Italiano'], ['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español'], ['pt', 'Português'], ['tr', 'Türkçe'], ['nl', 'Nederlands'], ['pl', 'Polski'], ['ru', 'Русский'], ['ar', 'العربية']];
+/** Scelta della lingua per un cliente preciso: la prima voce dice quale sara' davvero. l = { lingua | lang, nota } dal server */
+function lingueDi(l) {
+    const k = l && (l.lingua || l.lang), nome = (LINGUE.find(x => x[0] === k) || [])[1];
+    return nome ? [['', l.nota ? `Quella del cliente: ${nome}` : 'Non si sa quale parli: Italiano'], ...LINGUE.slice(1)] : LINGUE;
+}
 const COUNTRY_NAMES = { IT: 'Italia', CH: 'Svizzera', DE: 'Germania', FR: 'Francia', ES: 'Spagna', GB: 'Regno Unito', US: 'Stati Uniti', CA: 'Canada', BR: 'Brasile', AR: 'Argentina', PT: 'Portogallo', NL: 'Olanda',
     BE: 'Belgio', AT: 'Austria', PL: 'Polonia', RO: 'Romania', GR: 'Grecia', TR: 'Turchia', RU: 'Russia', UA: 'Ucraina', CN: 'Cina', JP: 'Giappone', KR: 'Corea del Sud', IN: 'India', AU: 'Australia', MX: 'Messico',
     ZA: 'Sudafrica', SE: 'Svezia', NO: 'Norvegia', DK: 'Danimarca', FI: 'Finlandia', IE: 'Irlanda', IL: 'Israele', AE: 'Emirati Arabi', SA: 'Arabia Saudita', SG: 'Singapore', XX: 'Non indicato' };
@@ -37,5 +42,5 @@ const AZIONI_IT = { login: 'È entrato nel pannello', login_webauthn: 'È entrat
     sync_lookup: 'Ha cercato un gruppo di sincronizzazione', sync_revoke_pending: 'Ha scollegato un dispositivo dalla sincronizzazione', sync_ban: 'Ha bloccato un gruppo', sync_unban: 'Ha sbloccato un gruppo',
     sync_delete: 'Ha cancellato un gruppo', sync_delete_cancel: 'Ha annullato la cancellazione di un gruppo', sync_seat_key_set: 'Ha registrato una chiave nuova', security_events_resolve_bulk: 'Ha segnato come visti più eventi',
     security_event_resolve: 'Ha chiuso un evento di sicurezza', security_ban_device: 'Ha bloccato un dispositivo', security_ban_ip: 'Ha bloccato una rete', security_unban: 'Ha tolto un blocco',
-    importo_a_mano: 'Ha scritto l\'importo di un pagamento a mano', avvisi_scelte: 'Ha cambiato gli avvisi' };
+    importo_a_mano: 'Ha scritto un pagamento a mano', importo_a_mano_tolto: 'Ha tolto un pagamento a mano', avvisi_scelte: 'Ha cambiato gli avvisi' };
 function azioneIt(a) { return AZIONI_IT[a] || String(a || '').replace(/_/g, ' '); }

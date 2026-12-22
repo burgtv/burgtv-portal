@@ -31,22 +31,26 @@ const STEP_UP_NO_RETRY = new Set(['admin/change-password']);
 const NIENTE_RICHIESTA = 3;
 const SENZA_USCITA = new Set(['admin/login', 'admin/login-totp', 'admin/setup-totp']);
 const TEMPO_MASSIMO = { 'admin/analytics-refresh': 180_000 };
-async function apiGrezza(path, body) {
-    const stop = new AbortController(), t = setTimeout(() => stop.abort(), window.API_TEMPO_MASSIMO || TEMPO_MASSIMO[path] || 30_000);
+async function apiGrezza(path, body, tempo = 0) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), window.API_TEMPO_MASSIMO || tempo || TEMPO_MASSIMO[path] || 30_000);
     try {
         const r = await fetch(`${API}/${path}`, { method: 'POST', signal: stop.signal,
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${ANON}` }, body: JSON.stringify(body || {}) });
         return { r, testo: await r.text() };
     } catch (e) {
-        return { errore: stop.signal.aborted ? 'Il server non risponde: tempo scaduto. Se stavi cambiando qualcosa, controlla se è già stato fatto prima di ripetere.'
+        return { errore: stop.signal.aborted ? 'Il server non risponde: tempo scaduto. Riprova.'
             : 'Nessuna connessione con il server: controlla la rete e riprova.' };
     } finally { clearTimeout(t); }
 }
 async function api(path, body, _retry = 0) {
-    const con = session;
+    const con = session, cambia = AZIONI_RIPETIBILI.has(path); if (cambia) body = conRichiesta(path, body);
     const { r, testo, errore } = await apiGrezza(path, body);
-    if (errore) return { ok: false, status: 0, data: { error: errore } };
     let data = null; try { data = JSON.parse(testo); } catch (_) { /* non e' JSON */ }
+    // un'azione senza una risposta vera del server (rete caduta, tempo scaduto, pagina d'errore di nginx): si chiede com'e' andata
+    if (cambia && (errore || data === null && (r.ok || r.status >= 500))) return comEAndata(path, body);
+    if (errore) return { ok: false, status: 0, data: { error: errore } };
+    if (cambia) sospese.delete(impronta(path, body));
+    if (data && data.senza_dettagli) return senzaEsito(FATTA_SENZA_DETTAGLI, { fatta: true });
     if (data === null || typeof data !== 'object') data = r.ok ? null : {};
     if (data === null) return { ok: false, status: r.status, data: { error: 'Risposta del server non leggibile: riprova.' } };
     if (!r.ok && !data.error) data.error = `Errore del server (HTTP ${r.status}): riprova tra poco.`;

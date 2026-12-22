@@ -2,7 +2,7 @@
 let searchTimer = null, usersPage = 0, usersPageSize = 25, usersSortBy = 'created_at', usersSortDir = 'desc', usersReq = 0, usersGruppo = 'tutti';
 /** Scelte rapide. "server": come si chiedono al server di oggi; senza, serve quello nuovo (filtro "gruppo", sullo stato di ADESSO). */
 const GRUPPI = [['tutti', 'Tutti', {}], ['pagata', 'Pagati', null], ['regalo', 'Regalati', { source: 'manuale_regalo' }], ['prova', 'In prova', { source: 'prova' }], ['ritardo', 'Pagamento in ritardo', { status: 'past_due' }],
-    ['scadono', 'Scadono entro 30 giorni', { expiring: true }], ['nessuna', 'Senza Premium', null], ['bloccati', 'Bloccati', null]];
+    ['scadono', 'Scadono entro 30 giorni', { expiring: true }], ['altro', 'Dati a mano, altro motivo o nessuno', null], ['nessuna', 'Senza Premium', null], ['bloccati', 'Bloccati', null]];
 const COLONNE = [['email', 'Cliente'], [null, 'Stato'], [null, 'Come lo ha'], ['expires_at', 'Scade o si rinnova'], ['devices', 'Dispositivi'], ['licenses', 'Licenze attive'], ['created_at', 'Registrato']];
 CARICA.clienti = d => {
     if (d && d.gruppo) scegliGruppo(d.gruppo, false);
@@ -22,7 +22,7 @@ function scegliGruppo(g, carica = true) {
 async function usersScelte() {
     const disegna = n => {
         const attivo = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.g : null;
-        const visibili = GRUPPI.filter(g => SERVER_NUOVO === true || g[2]);
+        const visibili = GRUPPI.filter(g => (SERVER_NUOVO === true || g[2]) && (g[0] !== 'altro' || usersGruppo === 'altro' || n && n.altro > 0));   // "altro" solo se c'e' qualcuno: con lui la somma dei pulsanti torna
         el('users-scelte').innerHTML = visibili.map(([k, t]) => `<button type="button" data-act="gruppoClienti" data-g="${k}" aria-pressed="${usersGruppo === k}">${t}${n && n[k] !== undefined ? ` <span class="num">${fmtNum(n[k])}</span>` : ''}</button>`).join('') + (SERVER_NUOVO === false ? `<small style="align-self:center">Pagati, Senza Premium e Bloccati: ${SERVE_SERVER}.</small>` : '');
         if (attivo) { const b = el('users-scelte').querySelector(`[data-g="${attivo}"]`); if (b) b.focus({ preventScroll: true }); }
     };
@@ -40,20 +40,26 @@ function usersFiltrato() { const f = usersFilters(); return !!(el('users-search'
 /** Stato di ADESSO del cliente, sempre con la parola */
 function clienteStato(r) {
     if (r.bloccato) return stato('er', 'Bloccato');
+    const finita = r.scaduta || (r.plan_status === 'active' && r.expires_at && new Date(r.expires_at) <= new Date() ? r.expires_at : null);   // scaduta, in attesa del lavoro notturno
+    if (finita && (!r.plan || r.scaduta === undefined)) return stato('ne', 'Scaduta il ' + esc(dataIt(finita)));
     if (!r.plan) return stato('ne', 'Senza Premium');
     if (r.plan_status === 'past_due') return stato('av', 'Pagamento in ritardo');
-    return gruppoFonte(r.source) === 'prova' ? stato('ok', 'In prova') : stato('ok', 'Premium attivo');
+    return (gruppoFonte(r.source) === 'prova' ? stato('ok', 'In prova') : stato('ok', 'Premium attivo')) + (r.ritardo ? '<br>' + stato('av', 'Altro pagamento in ritardo') : '') + (r.bloccato === undefined ? '<br><small>blocco non controllato</small>' : '');
 }
 async function loadUsers(q, keepPage = false) {
     if (!keepPage) usersPage = 0;
     const my = ++usersReq, tb = el('users-tbody'), pag = el('users-pag');
     usersTesta(); tb.innerHTML = caricandoRighe(7); pag.hidden = true;
-    if (SERVER_NUOVO === null) await numeriServer(30);   // serve sapere quali filtri capisce il server
+    if (SERVER_NUOVO === null) await serverCapace();   // serve sapere quali filtri capisce il server
     if (my !== usersReq) return;
+    if (SERVER_NUOVO === null && usersGruppo !== 'tutti' && !(GRUPPI.find(g => g[0] === usersGruppo) || [])[2]) { tb.innerHTML = erroreHtml('Non si sa quale server risponde, quindi questo filtro non si può usare adesso.', 'riprovaUtenti', 7); return; }
+    // il server di oggi non dice chi e' bloccato: si legge a parte, e se non risponde lo si scrive riga per riga
+    const blocchi = SERVER_NUOVO === true ? null : api('admin/premium-bans-list', { session_token: session });
     const { ok, data } = await api('admin/users-list', { session_token: session, search: q, page: usersPage, page_size: usersPageSize, ...usersFilters(), sort_by: usersSortBy, sort_dir: usersSortDir });
     if (my !== usersReq) return;   // solo l'ultima ricerca aggiorna la tabella
     if (!ok) { tb.innerHTML = erroreHtml(data.error, 'riprovaUtenti', 7); return; }
     const rows = data.rows || [], total = data.total || 0;
+    if (blocchi) { const b = await blocchi; if (my !== usersReq) return; if (b.ok && Array.isArray(b.data.accounts)) { const s = new Set(b.data.accounts.filter(a => !a.scaduto).map(a => a.email)); rows.forEach(r => { if (r.bloccato === undefined) r.bloccato = s.has(String(r.email).toLowerCase()); }); } }
     if (!rows.length && usersPage > 0) { usersPage = 0; return loadUsers(q, true); }
     if (!rows.length) {
         const f = usersFiltrato();
@@ -62,7 +68,7 @@ async function loadUsers(q, keepPage = false) {
     }
     tb.innerHTML = rows.map(r => `<tr class="cl"><td class="lu"><a class="em" href="#cliente" data-act="openUser" data-email="${esc(r.email)}">${esc(r.email)}</a>${r.has_account ? '' : ' <span class="tag" title="Ha una licenza ma non un account: cliente storico, si gestisce lo stesso">senza account</span>'}</td>
         <td>${clienteStato(r)}</td><td data-l="Come lo ha"${r.source ? '' : ' class="vn"'}>${r.source ? esc(sourceIt(r.source)) : '<span class="m">nessuno</span>'}</td>
-        <td data-l="Scade" class="num${r.expires_at ? '' : ' vn'}">${r.expires_at ? esc(dataIt(r.expires_at)) : r.plan ? '<span class="m">mai</span>' : ''}</td><td data-l="Dispositivi" class="num">${esc(r.devices)} di 5</td>
+        <td data-l="Scade" class="num${r.expires_at ? '' : ' vn'}">${r.expires_at ? esc(dataIt(r.expires_at)) : r.plan ? '<span class="m">mai</span>' : ''}</td><td data-l="Dispositivi" class="num">${esc(r.devices)} ${r.licenses_active > 1 ? `su ${esc(r.licenses_active)} licenze` : 'di 5'}</td>
         <td data-l="Licenze" class="num">${esc(r.licenses_active)} su ${esc(r.licenses)}</td><td data-l="Registrato" class="num">${esc(dataIt(r.created_at)) || '<span class="m">non noto</span>'}</td></tr>`).join('');
     usersPagine(total);
 }

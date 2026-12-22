@@ -15,7 +15,9 @@ async function notificheLocali() {
     const c = x => ({ session_token: session, ...x }), giorni = 7 * 864e5;
     const [seg, rit, sca, ven, ema, bak, sic] = await Promise.all([
         api('admin/reports-list', c({ limit: 25, offset: 0 })), api('admin/users-list', c({ status_filter: 'past_due', page: 0, page_size: 50 })), api('admin/users-list', c({ expiring_days: 30, page: 0, page_size: 100 })),
-        api('admin/analytics-sales', c({ days: 7 })), api('admin/email-stats', c()), api('admin/backup-status', c()), api('admin/security-events-list', c({ severity: 'critical', only_unresolved: true, days: 0, limit: 50, offset: 0 }))]);
+        api('admin/analytics-sales', c({ days: 7 })), api('admin/email-stats', c()), api('admin/backup-status', c()), api('admin/security-events-list', c({ severity: 'critical', only_unresolved: true, days: 0, limit: 200, offset: 0 }))]);
+    // un elenco tagliato non dice che cosa resta fuori: da li' non si puo' concludere "non c'e' piu'" (110 eventi falsi ne coprivano uno vero)
+    const intero = (r, righe) => r.ok && (r.data.total === undefined || r.data.total <= (righe || []).length), vista = seg.ok && (seg.data.items || []).some(x => new Date(x.created_at) <= Date.now() - giorni);
     const v = [], memoria = notLocaliLeggi(), da = Date.now() - giorni;
     if (seg.ok) (seg.data.items || []).filter(r => new Date(r.created_at) > da).forEach(r => v.push({ chiave: 'segnalazione:' + r.code, tipo: 'segnalazione', gravita: r.log_bytes >= 1500 ? 'info' : 'attenzione', titolo: `Segnalazione: ${REP_CAT[r.category] || 'Altro'}`,
         testo: [REP_APP[r.app] || r.app, r.log_bytes >= 1500 ? '' : r.log_bytes ? 'registro quasi vuoto' : 'senza registro'].filter(Boolean).join(', '), quando: r.created_at, vai: ['segnalazioni', { codice: r.code }] }));
@@ -28,8 +30,13 @@ async function notificheLocali() {
     });
     if (bak.ok) { const b = bak.data, u = b.ultimo_ok && b.ultimo_ok.quando, t = b.ultimo_tentativo, fallito = t && t.esito === 'errore' && (!u || new Date(t.quando) > new Date(u));
         if (b.stato !== 'verde' || fallito) v.push({ chiave: `backup:${fallito ? 'fallito:' + t.quando : 'vecchio:' + (u || 'mai')}`, tipo: 'backup', gravita: b.stato !== 'verde' ? 'grave' : 'attenzione', titolo: fallito ? 'Backup non riuscito' : 'Manca un backup recente', testo: u ? 'Ultimo riuscito: ' + quando(u) : 'Nessun backup riuscito', quando: fallito ? t.quando : null, vai: ['server', null, 'sez-backup'] }); }
-    if (sic.ok) (sic.data.rows || []).filter(e => !e.resolved).forEach(e => v.push({ chiave: 'sicurezza:' + e.id, tipo: 'sicurezza', gravita: 'grave', titolo: secTipo(e.event_type), testo: 'Evento di sicurezza grave ancora da vedere', quando: e.created_at, vai: ['sicurezza', { evento: e.id }] }));
-    const vive = new Set(v.map(n => n.chiave)), letti = new Set([seg.ok && 'segnalazione', rit.ok && 'pagamento', sca.ok && 'scadenza', ven.ok && 'acquisto', ema.ok && 'email', bak.ok && 'backup', sic.ok && 'sicurezza']);
+    if (sic.ok) {
+        const aperti = (sic.data.rows || []).filter(e => !e.resolved), falsi = aperti.filter(e => secNonVerificato(e)), fuori = Number(sic.data.total || 0) - (sic.data.rows || []).length;
+        aperti.filter(e => !secNonVerificato(e)).forEach(e => v.push({ chiave: 'sicurezza:' + e.id, tipo: 'sicurezza', gravita: 'grave', titolo: secTipo(e.event_type), testo: 'Evento di sicurezza grave ancora da vedere', quando: e.created_at, vai: ['sicurezza', { evento: e.id }] }));
+        if (falsi.length) v.push({ chiave: 'sicurezza:non_verificati:' + giorno(falsi[0].created_at), tipo: 'sicurezza', gravita: 'attenzione', titolo: `Eventi non verificati: ${falsi.length}`, testo: 'Mandati senza accesso: possono essere inventati', quando: falsi[0].created_at, vai: ['sicurezza', null] });
+        if (fuori > 0) v.push({ chiave: 'sicurezza:altri:' + sic.data.total, tipo: 'sicurezza', gravita: 'grave', titolo: `Altri ${fuori} eventi gravi, più vecchi`, testo: 'Non stanno in questo elenco: sono nella pagina Sicurezza', quando: null, vai: ['sicurezza', null] });
+    }
+    const vive = new Set(v.map(n => n.chiave)), letti = new Set([(intero(seg, seg.data.items) || vista) && 'segnalazione', intero(rit, rit.data.rows) && 'pagamento', intero(sca, sca.data.rows) && 'scadenza', ven.ok && 'acquisto', ema.ok && 'email', bak.ok && 'backup', intero(sic, sic.data.rows) && 'sicurezza']);
     v.forEach(n => { const m = memoria[n.chiave]; n.stato = m ? m.s : 'nuova'; });
     // sparite dai dati = risolte da sole (il pagamento e' arrivato, il backup e' tornato...): solo se la loro fonte ha risposto
     for (const [k, m] of Object.entries(memoria)) if (!vive.has(k) && letti.has(m.t)) v.push({ chiave: k, tipo: m.t, gravita: 'info', titolo: NOT_TIPI[m.t] || m.t, testo: m.s === 'risolta' ? 'Risolta' : 'Risolta da sola: non c\'è più', quando: new Date(m.il).toISOString(), stato: 'risolta', vai: NOT_VAI[m.t](null) });

@@ -68,7 +68,7 @@ async function doApplyPlanChange() {
         return;
     }
     const st = data.stripe && data.stripe.action !== 'none' ? data.stripe : null, bene = st && String(st.result).startsWith('ok');
-    el('pc-no').textContent = 'Chiudi'; err('pc-ok', 'Piano cambiato, è scritto nella storia.' + (!st ? '' : bene ? ' Abbonamento Stripe aggiornato.'
+    el('pc-no').textContent = 'Chiudi'; err('pc-ok', 'Piano cambiato, è scritto nella storia.' + (currentUserDetail && currentUserDetail.pagamenti ? ' Se il cliente ha pagato la differenza, scrivila in "Pagamenti a mano" nella scheda.' : '') + (!st ? '' : bene ? ' Abbonamento Stripe aggiornato.'
         : ` ATTENZIONE: Stripe non ha risposto (${st.result}). Annulla l'abbonamento a mano in Stripe, altrimenti il cliente potrebbe essere addebitato.`));
     if (st && !bene && /^https:\/\/dashboard\.stripe\.com\//.test(st.dashboard_url || '')) {
         el('pc-ok').insertAdjacentHTML('beforeend', ` <a href="${esc(st.dashboard_url)}" target="_blank" rel="noopener">Apri il cliente in Stripe</a>`);
