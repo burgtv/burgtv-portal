@@ -13,7 +13,7 @@ function oggiCarica() {
 function oggiGuardare() {
     const box = el('oggi-guardare');
     if (notLocale === null && !notErrore) { box.innerHTML = caricando(3); return; }
-    const aperte = notifiche.filter(n => n.stato !== 'risolta' && !(n.stato === 'vista' && n.gravita === 'info')), gruppi = new Map();
+    const aperte = notificheUnite(notifiche.filter(n => n.stato !== 'risolta')).filter(n => !(n.stato === 'vista' && n.gravita === 'info')), gruppi = new Map();
     aperte.forEach(n => { const k = n.tipo + n.gravita; gruppi.set(k, [...(gruppi.get(k) || []), n]); });
     const TANTI = { segnalazione: 'segnalazioni nuove', pagamento: 'pagamenti non riusciti', acquisto: 'avvisi di acquisto', sicurezza: 'eventi di sicurezza gravi da vedere', scadenza: 'licenze in scadenza che non si rinnovano da sole', cancellazione: 'account cancellati dai clienti' };
     const DOVE = { segnalazione: ['segnalazioni'], pagamento: ['clienti', { gruppo: 'ritardo' }], sicurezza: ['sicurezza'], scadenza: ['clienti', { gruppo: 'scadono' }], acquisto: ['notifiche'], cancellazione: ['notifiche'] };
