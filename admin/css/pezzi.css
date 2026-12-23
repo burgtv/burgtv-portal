@@ -40,7 +40,7 @@ details>summary{cursor:pointer;padding:4px 0;color:var(--marchio-t)}details[open
 .sk{background:var(--s2);border-radius:6px;height:15px;margin:11px 0}
 .vuoto{text-align:center;padding:30px 16px}.vuoto svg{width:30px;height:30px;color:var(--m)}.vuoto p{margin:6px auto 14px;color:var(--m)}
 /* finestre (elemento <dialog>: fuoco e resto della pagina li gestisce il browser) */
-dialog{background:var(--s1);color:var(--t);border:1px solid var(--bordo);border-radius:14px;padding:0;max-width:540px;width:calc(100% - 24px);margin:auto;max-height:calc(100dvh - 24px);overflow:auto}dialog::backdrop{background:rgba(0,0,0,.72)}
+dialog{background:var(--s1);color:var(--t);border:1px solid var(--bordo);border-radius:14px;padding:0;max-width:540px;width:calc(100% - 24px);margin:auto;max-height:calc(100dvh - 24px - 2*max(env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px)));overflow:auto}dialog::backdrop{background:rgba(0,0,0,.72)}
 dialog>form,dialog>.dentro{padding:22px}dialog>form>*+*,dialog>.dentro>*+*{margin-top:14px}dialog ul{padding-left:20px}dialog .azioni{justify-content:flex-end}dialog p{white-space:pre-line;overflow-wrap:anywhere}dialog .testo-f{font-size:14px}dialog.larga{max-width:660px}
 dialog hr{border:0;border-top:1px solid var(--riga)}
 .codice-grande{font-family:ui-monospace,Menlo,monospace;font-size:26px;font-weight:700;letter-spacing:3px;text-align:center;background:var(--bg);border:1px solid var(--bordo);border-radius:10px;padding:14px;user-select:all}
