@@ -5,7 +5,8 @@ const SEV = { critical: ['er', 'Grave'], high: ['av', 'Alta'], medium: ['ne', 'M
 const SEC_TIPI = { root: 'Dispositivo modificato (root)', emulator: 'App avviata su un emulatore', frida: 'Strumento per manomettere l\'app (Frida)', xposed: 'Strumento per manomettere l\'app (Xposed)', tampered_signature: 'App modificata: firma alterata', pkg_renamed: 'App modificata: nome cambiato',
     debugger_attached: 'App spiata con un debugger', legacy_shared: 'TV vecchia usata da più reti', forgot_daily_cap: 'Troppe richieste "Password dimenticata"',
     brute_login: 'Molti accessi sbagliati', license_hammer: 'Troppi controlli della licenza in poco tempo', cloned_device: 'Dispositivo copiato', geo_anomaly: 'Accessi da paesi troppo lontani', activate_burst: 'Troppe attivazioni in poco tempo', device_overlimit: 'Troppi dispositivi sulla stessa licenza',
-    app_events_capped: 'Troppi eventi mandati dalle app: raggiunto il limite dell\'ora', sync_sandbox_refused: 'Gruppo di prova rifiutato', sync_ent_sandbox_mix: 'Gruppo di prova e vero mescolati' };
+    app_events_capped: 'Troppi eventi mandati dalle app: raggiunto il limite dell\'ora', sync_sandbox_refused: 'Gruppo di prova rifiutato', sync_ent_sandbox_mix: 'Gruppo di prova e vero mescolati',
+    sync_ent_gift_bound: 'Regalo usato da un dispositivo', sync_ent_gift_bound_unnotified: 'Regalo usato, avviso Telegram non partito', sync_ent_apple_many: 'Acquisto Apple su troppi dispositivi', sync_ent_many_groups: 'Troppi gruppi di sincronizzazione', sync_ent_seat_moved: 'Dispositivo passato a un altro gruppo', sync_ent_trial_seat_busy: 'Prova già usata con un\'altra chiave' };
 // Questi nascono senza un accesso: li dichiara un'app su una rotta aperta, o una richiesta senza identita' dimostrata. Dispositivo ed
 // e-mail possono essere inventati. Il server nuovo lo scrive su ogni riga (verificato) e li tiene in una lista a parte; per quello di oggi la regola e' qui.
 const SEC_SENZA_ACCESSO = /^(root|emulator|frida|xposed|tampered_signature|pkg_renamed|debugger_attached|(mlic|tlic)_(app_mismatch|attest_invalid|bad_challenge|bad_signature|bad_session|bad_tv_session|bootloader_unlocked|rate_limited))$/;
@@ -79,7 +80,7 @@ async function openSecurityEvent(id) {
     if (!ok) { avviso(data.error); return; }
     const e = data.event, nv = secNonVerificato(e), riga = (k, v) => v ? voceDato(k, v) : '', x = secSpiega(e), innocuo = secInnocuo(e); notificaVista('sicurezza:' + e.id);
     const blocchi = `${e.device_id ? `<button type="button" class="b s d" data-act="banDevice" data-device="${esc(e.device_id)}" data-event="${esc(e.id)}" data-nv="${nv ? 1 : ''}">Blocca dispositivo</button>` : ''}${e.ip ? `<button type="button" class="b s d" data-act="banIp" data-ip="${esc(e.ip)}" data-event="${esc(e.id)}">Blocca rete</button>` : ''}`;
-    openModal(`<h2>${esc(secNome(e))}</h2>${x ? `<p><b>Che cosa vuol dire.</b> ${esc(x.vuol)}</p><p><b>Che cosa devi fare.</b> ${esc(x.fare)}</p>` : ''}${nv ? nota(innocuo ? 'in' : 'av', 'Non verificato: è arrivato senza un accesso. Dispositivo ed e-mail possono essere inventati.') : ''}
+    openModal(`<h2>${esc(secNome(e))}</h2><p><b>Che cosa vuol dire.</b> ${esc(x ? x.vuol : 'È un tipo di evento nuovo, che il pannello non sa ancora spiegare.')}</p><p><b>Che cosa devi fare.</b> ${esc(x ? x.fare : 'Manda una schermata a Claude.')}</p>${nv ? nota(innocuo ? 'in' : 'av', 'Non verificato: è arrivato senza un accesso. Dispositivo ed e-mail possono essere inventati.') : ''}
         <dl class="dati">${riga('Gravità', secGravDi(e))}${riga('Quando', esc(dataOra(e.created_at)))}${riga('Cliente', e.email && `<a href="#cliente" data-act="eventoCliente" data-email="${esc(e.email)}">${esc(e.email)}</a>`)}${riga('Dispositivo', e.device_id && `<span class="cod">${esc(e.device_id)}</span>`)}${riga('Rete', e.ip && `<span class="cod">${esc(e.ip)}</span>${e.country ? ` (${esc(countryName(e.country))})` : ''}`)}</dl>
         ${e.resolved ? nota('ok', `Visto il ${esc(dataOra(e.resolved_at))} da ${esc(e.resolved_by || '')}${e.notes ? `. Nota: ${esc(e.notes)}` : ''}`) : ''}
         <details><summary>Dettagli tecnici</summary><p class="cod">Evento ${esc(e.id)}, ${esc(e.event_type)}\nGravità scritta dal server: ${esc(e.severity)}${e.user_agent ? '\n' + esc(e.user_agent) : ''}</p><p class="cod">${esc(JSON.stringify(e.details, null, 2))}</p></details>
@@ -90,15 +91,15 @@ ACTIONS.resolveEvent = async d => {
     if (await azione({ titolo: 'Segnare come visto?', campi: [{ nome: 'notes', etichetta: 'Nota, facoltativa' }], codice: false, ok: 'Segna come visto', fai: v => api('admin/security-event-resolve', { session_token: session, id: Number(d.event), notes: v.notes }) })) { closeModal(); fatto('Evento chiuso.'); loadSecurity(); notificheLeggi(); }
 };
 ACTIONS.segnaVisti = () => resolveSecurityBulk();
-/** Tutti i non verificati ancora da vedere, non solo la pagina mostrata: il server ne chiude al massimo 1000 per volta. null = elenco non letto */
+/** Tutti i non verificati ancora da vedere, non solo la pagina mostrata: il server ne chiude al massimo 1000 per volta, i piu' recenti. { righe, altri }, null = elenco non letto */
 async function secTuttiNonVerificati() {
-    const righe = [];
+    const righe = []; let totale = 0;
     for (let offset = 0; offset < 1000; offset += 200) {
         const { ok, data } = await api('admin/security-events-list', { session_token: session, days: 0, only_unresolved: true, fonte: 'non_verificati', offset, limit: 200 });
         if (!ok) { avviso(data.error); return null; }
-        righe.push(...(data.rows || [])); if (righe.length >= (data.total || 0) || !(data.rows || []).length) break;
+        righe.push(...(data.rows || [])); totale = Number(data.total) || 0; if (righe.length >= (data.total || 0) || !(data.rows || []).length) break;
     }
-    return [...new Map(righe.filter(e => !e.resolved && secNonVerificato(e)).map(e => [Number(e.id), e])).values()];
+    return { righe: [...new Map(righe.filter(e => !e.resolved && secNonVerificato(e)).map(e => [Number(e.id), e])).values()].slice(0, 1000), altri: Math.max(0, totale - righe.length) };
 }
 /** "31 Certificato scaduto (TV)": che cosa si sta per chiudere, prima quelli che vale la pena di aprire */
 function secRiassunto(righe) {
@@ -107,10 +108,11 @@ function secRiassunto(righe) {
 }
 // Con un tipo scelto: tutti gli aperti di quel tipo; fra i non verificati, tutti quelli da vedere; altrimenti quelli aperti mostrati (A6). Oltre 20, o per tipo, il server vuole il codice.
 async function resolveSecurityBulk() {
-    const type = el('sec-fltype').value || '', nv = !type && secFonte === 'non_verificati' && !el('sec-q').value.trim() && !el('sec-flsev').value, tutti = nv ? await secTuttiNonVerificati() : null; if (nv && !tutti) return;
+    const type = el('sec-fltype').value || '', nv = !type && secFonte === 'non_verificati' && !el('sec-q').value.trim() && !el('sec-flsev').value, letti = nv ? await secTuttiNonVerificati() : null; if (nv && !letti) return;
+    const { righe: tutti, altri } = letti || { righe: [], altri: 0 };
     const ids = type ? [] : nv ? tutti.map(e => Number(e.id)) : secAperti.slice(); let quanti = 0;
     if (!type && !ids.length) { fatto(nv ? 'Nessun evento non verificato da vedere.' : 'Nessun evento da vedere in questa pagina.', 'in'); return; }
-    const r = await azione({ titolo: 'Segnare come visti?', testo: type ? `Tutti gli eventi ancora da vedere di tipo "${secTipo(type)}".` : nv ? `${ids.length === 1 ? 'L\'evento non verificato' : `Tutti i ${ids.length} eventi non verificati`} ancora da vedere, anche nelle altre pagine:\n${secRiassunto(tutti).join('\n')}` : ids.length === 1 ? 'L\'evento da vedere mostrato qui.' : `I ${ids.length} eventi da vedere mostrati qui.`, resta: ['Nessuno viene bloccato', ...(nv ? ['Restano in "Tutti nel periodo"'] : [])], campi: [{ nome: 'notes', etichetta: 'Nota, facoltativa' }], codice: !!type || ids.length > 20, ok: 'Segna come visti',
+    const r = await azione({ titolo: 'Segnare come visti?', testo: type ? `Tutti gli eventi ancora da vedere di tipo "${secTipo(type)}".` : nv ? `${ids.length === 1 ? 'L\'evento non verificato' : altri ? `I primi ${ids.length} eventi non verificati, i più recenti di ${ids.length + altri},` : `Tutti i ${ids.length} eventi non verificati`} ancora da vedere, anche nelle altre pagine:\n${secRiassunto(tutti).join('\n')}${altri ? `\nNe ${altri === 1 ? 'resta 1' : `restano ${altri}`}, più vecchi e non elencati qui: rifai la stessa cosa per chiuderli.` : ''}` : ids.length === 1 ? 'L\'evento da vedere mostrato qui.' : `I ${ids.length} eventi da vedere mostrati qui.`, resta: ['Nessuno viene bloccato', ...(nv ? ['Restano in "Tutti nel periodo"'] : [])], campi: [{ nome: 'notes', etichetta: 'Nota, facoltativa' }], codice: !!type || ids.length > 20, ok: 'Segna come visti',
         fai: async v => { const x = await api('admin/security-events-resolve-bulk', { session_token: session, ids, event_type: type || undefined, notes: v.notes, totp_code: v.totp_code }, NIENTE_RICHIESTA); quanti = x.data.resolved; return x; } });
     if (r) { fatto(quanti === 1 ? 'Un evento segnato come visto.' : `${quanti} eventi segnati come visti.`); loadSecurity(); notificheLeggi(); }
 }

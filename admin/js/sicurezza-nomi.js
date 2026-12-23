@@ -17,7 +17,7 @@ const SEC_LIC = {   // nome, che cosa vuol dire, che cosa fare
     rekey: ['App reinstallata', 'Un dispositivo già noto ha una chiave nuova: di solito l\'app è stata reinstallata.', SEC_NIENTE],
     rebound: ['Dispositivo ricollegato dopo una reinstallazione', 'Il cliente è entrato di nuovo e il suo dispositivo ha ripreso il posto.', SEC_NIENTE],
     rebind_storm: ['Troppi dispositivi collegati in pochi giorni', 'La stessa licenza ha raggiunto il limite di collegamenti nuovi in una settimana: i prossimi aspettano. Quelli già collegati funzionano. Può essere un account prestato.', 'Niente da subito. Se un cliente scrive che non riesce a collegare un dispositivo, apri la sua scheda e guarda i suoi dispositivi.'],
-    takeover_refused: ['Tentativo di prendere il posto di un altro cliente', 'Qualcuno ha provato a collegare al suo account un dispositivo che sta nella licenza di un altro cliente. Il server ha rifiutato.', 'Di solito niente: può essere un dispositivo venduto o regalato. Se un cliente ti scrive, fagli togliere il vecchio dispositivo dal suo account.'],
+    takeover_refused: ['Tentativo di prendere il posto di un altro cliente', 'Qualcuno ha provato a collegare al suo account un dispositivo che sta nella licenza di un altro cliente. Il server ha rifiutato.', 'Di solito niente: può essere un dispositivo venduto o regalato. Se ti scrive il proprietario nuovo, il dispositivo deve toglierlo dal suo account il proprietario di prima. Non toglierlo tu solo perché te lo chiede chi scrive.'],
     device_moved: ['Dispositivo passato a un altro account', 'Un dispositivo è entrato in un altro account e ha liberato il posto in quello di prima.', SEC_NIENTE],
     migrated: ['TV passata al sistema nuovo', 'Una TV con l\'app vecchia è stata aggiornata e ha tenuto il suo posto nella licenza.', SEC_NIENTE],
     migration_conflict: ['TV vecchia ancora attiva dopo il passaggio', 'Una TV è passata al sistema nuovo, ma il suo vecchio codice è ancora usato. Possono essere due TV con lo stesso codice, o qualcuno che ha preso il posto.', 'Se il cliente scrive che la sua TV non ha più il Premium, si annulla dal pannello. Altrimenti niente.'],
@@ -26,6 +26,34 @@ const SEC_LIC = {   // nome, che cosa vuol dire, che cosa fare
     notice_capped: ['Raggiunto il limite delle e-mail di avviso', 'Oggi il server ha mandato il massimo di avvisi di sicurezza ai clienti. Gli altri non partono fino a domani.', 'Se succede più giorni di fila, manda una schermata a Claude.'],
     notice_key_pending: ['Avviso al cliente: nuova installazione', '', ''], notice_device_in_other_account: ['Avviso al cliente: collegamento a un altro account rifiutato', '', ''], notice_too_many_rebinds: ['Avviso al cliente: troppi collegamenti nuovi', '', ''],
     notice_migration_undone: ['Avviso al cliente: TV rimessa a posto', '', ''], notice_migration_conflict: ['Avviso al cliente: TV vecchia ancora attiva', '', ''], notice_device_moved: ['Avviso al cliente: un dispositivo ha lasciato il suo account', '', '']
+};
+// Gli altri eventi: li dichiara l'app (i primi sette), li trova il controllo ogni 5 minuti o li scrive la sincronizzazione. Che cosa vuol dire, che cosa fare.
+const SEC_MODIFICATA = 'Una volta sola, niente. Se lo stesso cliente torna più volte, apri la sua scheda e manda una schermata a Claude prima di bloccare.';
+const SEC_ALTRI = {
+    root: ['L\'app dice che il dispositivo è modificato: chi lo usa può cambiare tutto. Succede anche con box economici venduti già così, non vuol dire che imbrogli.', SEC_NIENTE],
+    emulator: ['L\'app dice di girare su un computer che finge di essere un telefono o una TV. Lo fanno anche i controlli degli store e chi prova l\'app.', SEC_NIENTE],
+    frida: ['L\'app ha visto uno strumento che serve a studiarla o a cambiarla mentre gira. Un cliente normale non lo usa.', SEC_MODIFICATA],
+    xposed: ['L\'app ha visto uno strumento che cambia il comportamento delle app. Di solito è un dispositivo modificato dal suo proprietario.', SEC_MODIFICATA],
+    tampered_signature: ['L\'app non ha la firma di BurgTV: è una copia modificata da altri, spesso scaricata da un sito che non è il nostro.', SEC_MODIFICATA + ' Se ti scrive, digli di reinstallare l\'app dallo store o da burgtv.com.'],
+    pkg_renamed: ['L\'app ha un nome interno diverso da BurgTV: è una copia modificata da altri.', SEC_MODIFICATA + ' Se ti scrive, digli di reinstallare l\'app dallo store o da burgtv.com.'],
+    debugger_attached: ['Qualcuno sta guardando l\'app da dentro con uno strumento per programmatori.', SEC_MODIFICATA],
+    brute_login: ['Dalla stessa rete sono arrivati almeno 5 accessi sbagliati in 10 minuti. Può essere un cliente che non ricorda la password, o qualcuno che prova a indovinarla. Il server rallenta da solo chi insiste.', 'Se è un cliente, mandagli il link per la password nuova. Se sono tante e-mail diverse o l\'e-mail è la tua del pannello, manda una schermata a Claude.'],
+    license_hammer: ['Un dispositivo ha chiesto se la licenza è valida almeno 100 volte in un\'ora. Di solito è un\'app che insiste.', SEC_RIPETE],
+    cloned_device: ['Lo stesso dispositivo sta nelle licenze di due o più clienti. Può essere un dispositivo venduto o usato in famiglia, o un codice copiato.', 'Apri le schede dei clienti scritti nei dettagli tecnici. Se non si conoscono fra loro, manda una schermata a Claude.'],
+    geo_anomaly: ['Lo stesso cliente è entrato da paesi lontani in poco tempo. Può essere una VPN, un viaggio, o qualcuno che ha la sua password.', 'Una volta sola, niente. Se torna, scrivi al cliente di cambiare la password.'],
+    activate_burst: ['Almeno 5 attivazioni non riuscite in un\'ora per lo stesso cliente, dal pannello.', 'Se eri tu, niente. Se non eri tu, cambia la password del pannello e avvisa Claude.'],
+    device_overlimit: ['Una licenza ha più dispositivi dei 5 permessi. Può essere un account prestato, o dispositivi vecchi mai tolti.', 'Apri la scheda del cliente e guarda i suoi dispositivi. Togli quelli che non usa più, dopo averglielo chiesto.'],
+    legacy_shared: ['Una TV con l\'app vecchia ha chiamato da più di tre reti nella stessa ora: il suo codice può essere usato su più TV.', SEC_RIPETE],
+    forgot_daily_cap: ['Oggi sono arrivate troppe richieste di "Password dimenticata": il server ha smesso di mandare quelle e-mail fino a domani.', 'Se un cliente aspetta il link, mandaglielo tu dalla sua scheda. Se succede più giorni di fila, manda una schermata a Claude.'],
+    app_events_capped: ['Le app hanno mandato troppi avvisi in un\'ora: il server ha smesso di scriverli. Può essere qualcuno che ne manda di inventati per fare confusione.', SEC_RIPETE],
+    sync_sandbox_refused: ['Un dispositivo con un acquisto di prova di Apple ha provato a entrare in un gruppo di sincronizzazione vero. Il server ha rifiutato.', SEC_NIENTE],
+    sync_ent_sandbox_mix: ['Nella sincronizzazione si sono incontrati un acquisto di prova di Apple e uno vero.', SEC_RIPETE],
+    sync_ent_gift_bound: ['Un regalo che hai creato è stato usato da un dispositivo per la prima volta: da adesso è legato a quello.', 'Se il regalo l\'hai dato tu a quella persona, niente.'],
+    sync_ent_gift_bound_unnotified: ['Un regalo che hai creato è stato usato da un dispositivo, ma il messaggio su Telegram non è partito.', 'Controlla in Assistenza che il regalo sia della persona giusta. Se Telegram non arriva più, avvisa Claude.'],
+    sync_ent_apple_many: ['Lo stesso acquisto Apple è già su 10 dispositivi nella sincronizzazione: il server ha rifiutato l\'undicesimo.', 'Una volta sola, niente. Se il cliente scrive, chiedigli di togliere un dispositivo che non usa.'],
+    sync_ent_many_groups: ['La stessa licenza ha provato a entrare in un terzo gruppo di sincronizzazione: il server ne permette due.', 'Niente. Se il cliente scrive, digli di usare un gruppo che ha già.'],
+    sync_ent_seat_moved: ['Un dispositivo reinstallato ha cambiato gruppo di sincronizzazione e ha lasciato quello di prima.', SEC_NIENTE],
+    sync_ent_trial_seat_busy: ['Un dispositivo in prova ha provato a sincronizzare con una chiave diversa da quella di prima: di solito l\'app è stata reinstallata. Il server ha rifiutato.', 'Niente. Se il cliente scrive che la sincronizzazione non parte, manda una schermata a Claude.']
 };
 const SEC_FUNZIONA = ' Il server lo ha accettato senza garanzie: l\'app funziona, per il Premium serve l\'accesso.', SEC_RIFIUTATO = ' Il server ha rifiutato la registrazione.';
 const SEC_CERT = {   // il motivo cambia tutto: un certificato scaduto non e' un certificato falso
@@ -44,10 +72,10 @@ function secDaGoogle(ip) {
     return /^\d{1,3}(\.\d{1,3}){3}$/.test(s) && SEC_GOOGLE.some(([r, b]) => { const k = 2 ** (32 - b); return Math.floor(n(s) / k) === Math.floor(n(r) / k); });
 }
 const secBase = t => { const m = /^(tlic|mlic)_(.+)$/.exec(t || ''); return m && SEC_LIC[m[2]] ? { b: m[2], dove: m[1] === 'tlic' ? 'TV' : 'telefono Android' } : null; };
-/** { nome, vuol, fare, innocuo } di un evento, null se non e' della licenza dei dispositivi. innocuo = gia' gestito dal server (registrato senza garanzie) E
+/** { nome, vuol, fare, innocuo } di un evento, null per un tipo mai visto. innocuo = gia' gestito dal server (registrato senza garanzie) E
  *  con una spiegazione normale: solo questi diventano "Informazione". Un certificato ritirato o un'app con la firma diversa no, anche se gestiti. */
 function secSpiega(e) {
-    const x = secBase(e.event_type); if (!x) return null;
+    const x = secBase(e.event_type), t = String(e.event_type); if (!x) return Object.hasOwn(SEC_ALTRI, t) ? { nome: secTipo(t), vuol: SEC_ALTRI[t][0], fare: SEC_ALTRI[t][1], innocuo: false } : null;
     const d = e.details && typeof e.details === 'object' ? e.details : {}, gestito = d.registered_as === 'none'; let [nome, vuol, fare] = SEC_LIC[x.b], innocuo = false;
     if (x.b === 'attest_invalid') { const c = Object.hasOwn(SEC_CERT, d.reason) ? SEC_CERT[d.reason] : null; if (c) [nome, vuol, fare] = c; vuol += gestito ? SEC_FUNZIONA : SEC_RIFIUTATO; innocuo = gestito && d.reason === 'chain_expired'; if (d.reason === 'chain_expired' && !gestito) fare = 'Niente: adesso il server accetta anche questi dispositivi.'; }
     if (x.b === 'app_mismatch' && gestito && d.unknown_package === true) { vuol = 'Questo dispositivo non sa dire quale app sta girando. Succede con TV e box di alcune marche.' + SEC_FUNZIONA; fare = SEC_NIENTE; innocuo = true; }

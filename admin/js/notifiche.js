@@ -8,15 +8,32 @@ let notifiche = [], notErrore = null, notLocale = null, notFiltro = 'nuova', not
 let notParziale = false;   // true = elenco fresco, ma con qualche fonte che non ha risposto
 let notMancano = { tipi: [], ritardo: false, altre: 0, il: null };   // quello che il server NON e' riuscito a controllare
 // Eventi non verificati: il server ne manda una riga al giorno. Possono essere inventati, quindi si mostrano in UNA riga sola e non fanno salire il numero su "Oggi".
-const NOT_NV = 'sicurezza:non_verificati:', NOT_NV_TUTTI = NOT_NV + 'tutti', notNonVerificata = n => n.chiave.startsWith(NOT_NV);
-function notificheUnite(l) {
-    const nv = l.filter(notNonVerificata); if (!nv.length) return l;
-    const quanti = nv.reduce((a, n) => a + Number(n.quanti || (/\d+$/.exec(n.titolo) || [1])[0]), 0), dal = nv.map(n => n.chiave.slice(NOT_NV.length)).filter(g => /^\d{4}-\d\d-\d\d$/.test(g)).sort()[0];
-    return [...l.filter(n => !notNonVerificata(n)), { chiave: NOT_NV_TUTTI, tipo: 'sicurezza', gravita: 'info', titolo: `${pl(quanti, 'evento non verificato', 'eventi non verificati')}${dal ? ', dal ' + dataIt(dal) : ''}`, testo: 'Arrivati senza un accesso, possono essere inventati. Non serve aprirli uno per uno',
-        quando: nv.map(n => n.quando).filter(Boolean).sort((a, b) => new Date(b) - new Date(a))[0] || null, stato: nv.some(n => n.stato === 'nuova') ? 'nuova' : nv.some(n => n.stato === 'vista') ? 'vista' : 'risolta', vai: ['sicurezza', notLocale ? null : { fonte: 'non_verificati' }] }];
+// Quanti erano quando li hai guardati resta su questo dispositivo (solo giorno e numero): se poi crescono di molto la riga torna, anche lo stesso giorno.
+const NOT_NV = 'sicurezza:non_verificati:', NOT_NV_TUTTI = NOT_NV + 'tutti', NOT_NV_MEMORIA = 'admin_non_verificati', notNonVerificata = n => n.chiave.startsWith(NOT_NV);
+const notQuanti = n => Number(n.quanti || (/\d+$/.exec(n.titolo) || [1])[0]);
+let nvGuardati = (() => { try { const m = JSON.parse(localStorage.getItem(NOT_NV_MEMORIA)); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch (_) { return {}; } })();
+function nvSalva(m) { nvGuardati = m; try { localStorage.setItem(NOT_NV_MEMORIA, JSON.stringify(m)); } catch (_) { /* memoria piena o vietata: vale fino alla chiusura */ } }
+function nvRicorda() { nvSalva(Object.fromEntries(notifiche.filter(notNonVerificata).map(n => [n.chiave, notQuanti(n)]))); }
+/** A ogni elenco intero: i giorni spariti si dimenticano, e se un giorno e' sceso (eventi chiusi) si riparte da li' */
+function nvAllinea() { nvSalva(Object.fromEntries(notifiche.filter(n => notNonVerificata(n) && Number.isFinite(nvGuardati[n.chiave])).map(n => [n.chiave, Math.min(nvGuardati[n.chiave], notQuanti(n))]))); }
+const nvPrima = n => Number.isFinite(nvGuardati[n.chiave]) ? nvGuardati[n.chiave] : 0, nvInPiu = n => Math.max(0, notQuanti(n) - nvPrima(n));
+/** Le righe da mostrare. aperte: nuove e viste insieme, cosi' i non verificati fanno una riga sola con uno stato solo */
+function notificheRighe(aperte) {
+    const l = notifiche.filter(n => aperte === (n.stato !== 'risolta') && !notNonVerificata(n)), tutte = notifiche.filter(notNonVerificata), giaViste = tutte.filter(n => n.stato !== 'nuova' && Number.isFinite(nvGuardati[n.chiave]));
+    const piu = giaViste.reduce((a, n) => a + nvInPiu(n), 0), prima = giaViste.reduce((a, n) => a + nvPrima(n), 0), cresciuti = piu >= 10 || piu >= 5 && piu >= prima;   // 10 in piu', o il doppio
+    // una riga "vista" altrove, senza che qui si sappia quanti erano: si mostra, non si puo' dire che non sia cresciuta
+    const apertaQui = n => n.stato !== 'risolta' || cresciuti && nvInPiu(n) > 0, nv = tutte.filter(n => aperte === apertaQui(n)); if (!nv.length) return l;
+    const quanti = nv.reduce((a, n) => a + notQuanti(n), 0), nuovi = nv.reduce((a, n) => a + (n.stato === 'nuova' || Number.isFinite(nvGuardati[n.chiave]) ? nvInPiu(n) : 0), 0), dal = nv.map(n => n.chiave.slice(NOT_NV.length)).filter(g => /^\d{4}-\d\d-\d\d$/.test(g)).sort()[0];
+    const nuova = cresciuti || nv.some(n => n.stato === 'nuova' || n.stato === 'vista' && !Number.isFinite(nvGuardati[n.chiave]));
+    return [...l, { chiave: NOT_NV_TUTTI, tipo: 'sicurezza', gravita: 'info', titolo: `${pl(quanti, 'evento non verificato', 'eventi non verificati')}${dal ? ', dal ' + dataIt(dal) : ''}${aperte && nuova && nuovi && nuovi < quanti ? `, ${pl(nuovi, 'nuovo', 'nuovi')} da quando hai guardato` : ''}`, testo: 'Arrivati senza un accesso, possono essere inventati. Non serve aprirli uno per uno',
+        quando: nv.map(n => n.quando).filter(Boolean).sort((a, b) => new Date(b) - new Date(a))[0] || null, stato: !aperte ? 'risolta' : nuova ? 'nuova' : 'vista', vai: ['sicurezza', notLocale ? null : { fonte: 'non_verificati' }] }];
 }
-/** Le chiavi vere dietro una riga. Risolte: solo quelle gia' viste, non le nuove che stanno nell'altro elenco */
-const notChiavi = (k, s) => k !== NOT_NV_TUTTI ? [k] : notifiche.filter(n => notNonVerificata(n) && (s === 'risolta' ? n.stato === 'vista' : n.stato === 'nuova')).map(n => n.chiave);
+const notificheCon = s => notificheRighe(s !== 'risolta').filter(n => n.stato === s);
+/** Segna una riga dell'elenco; quella dei non verificati vale per tutti i suoi giorni */
+function notificaSegna(k, s) {
+    if (k !== NOT_NV_TUTTI) return notificheSegna([k], s);
+    nvRicorda(); const r = notificheSegna(notifiche.filter(n => notNonVerificata(n) && (s === 'risolta' ? n.stato !== 'risolta' : n.stato === 'nuova')).map(n => n.chiave), s); notificheDisegna(); return r;
+}
 function notificheNuove() { return notifiche.filter(n => n.stato === 'nuova' && !notNonVerificata(n)).length; }
 function notificheAvvia() { clearInterval(notTimer); if (paginaOra !== 'oggi') notificheLeggi();   // Oggi le ha gia' chieste
     notTimer = setInterval(() => { if (!document.hidden && session) notificheLeggi(); }, 120_000); }
@@ -35,10 +52,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && se
 async function notificheLeggi() {
     const mio = ++notGiro, r = await chiediNuovo('admin/notifiche');
     if (mio !== notGiro || !session) return;
-    if (r.ok) { const d = r.data; notLocale = false; notErrore = null; notMancano = { tipi: d.non_controllati || [], ritardo: d.ritardo === true, altre: d.altre || 0, il: d.controllato_il }; notifiche = (d.voci || []).map(notificaDalServer); }
+    if (r.ok) { const d = r.data; notLocale = false; notErrore = null; notMancano = { tipi: d.non_controllati || [], ritardo: d.ritardo === true, altre: d.altre || 0, il: d.controllato_il }; notifiche = (d.voci || []).map(notificaDalServer); if (!d.ritardo && !d.altre && !notMancano.tipi.includes('sicurezza')) nvAllinea(); }
     else if (r.manca) {
         const l = await notificheLocali(); if (mio !== notGiro || !session) return;
-        notLocale = true; notErrore = l.errore; notParziale = true; notMancano = { tipi: [], ritardo: false, altre: 0, il: null }; notifiche = l.voci;
+        notLocale = true; notErrore = l.errore; notParziale = true; notMancano = { tipi: [], ritardo: false, altre: 0, il: null }; notifiche = l.voci; if (!l.errore) nvAllinea();
     } else { notErrore = r.error; notParziale = false; }
     notificheDisegna();
 }
@@ -56,9 +73,9 @@ async function notificheSegna(chiavi, nuovo) {
     if (!r.ok && session) { notifiche.forEach(n => { if (vecchie.has(n.chiave)) n.stato = vecchie.get(n.chiave); }); notificheDisegna(); fatto('Segno non salvato: ' + r.data.error, 'er'); }
 }
 function notificaVista(chiave) { const n = notifiche.find(x => x.chiave === chiave); if (n && n.stato === 'nuova') notificheSegna([chiave], 'vista'); }
-ACTIONS.apriNotifica = d => { const n = notificheUnite(notifiche).find(x => x.chiave === d.k); if (!n) return; if (n.stato === 'nuova') notificheSegna(notChiavi(d.k, 'vista'), 'vista'); const [p, dati, riquadro] = n.vai; if (p === 'contratto') { contrattoApri(dati); return; } vai(p, { dati, riquadro }); };
-ACTIONS.notificaStato = d => notificheSegna(notChiavi(d.k, d.s), d.s);
-ACTIONS.notificheTutteViste = () => { const k = notifiche.filter(n => n.stato === 'nuova').map(n => n.chiave); if (k.length) { notificheSegna(k, 'vista'); fatto('Tutte segnate come viste.'); } else fatto('Non ci sono notifiche nuove.', 'in'); };
+ACTIONS.apriNotifica = d => { const n = [...notificheRighe(true), ...notificheRighe(false)].find(x => x.chiave === d.k); if (!n) return; if (n.stato === 'nuova') notificaSegna(d.k, 'vista'); const [p, dati, riquadro] = n.vai; if (p === 'contratto') { contrattoApri(dati); return; } vai(p, { dati, riquadro }); };
+ACTIONS.notificaStato = d => notificaSegna(d.k, d.s);
+ACTIONS.notificheTutteViste = () => { if (notificheCon('nuova').length) { nvRicorda(); notificheSegna(notifiche.filter(n => n.stato === 'nuova').map(n => n.chiave), 'vista'); notificheDisegna(); fatto('Tutte segnate come viste.'); } else fatto('Non ci sono notifiche nuove.', 'in'); };
 ACTIONS.filtroNotifiche = d => { notFiltro = d.f; notificheDisegna(); el('not-filtri').querySelector(`[data-f="${d.f}"]`).focus({ preventScroll: true }); };
 ACTIONS.riprovaNotifiche = () => notificheLeggi();
 function notificaHtml(n, conStato) {
@@ -70,10 +87,10 @@ function notificheDisegna() {
     menu(); titoloScheda();
     if (paginaOra === 'oggi') oggiGuardare();
     if (paginaOra !== 'notifiche') return;
-    const n = s => notificheUnite(notifiche.filter(x => x.stato === s)).length;
+    const n = s => notificheCon(s).length;
     el('not-info').textContent = notLocale === null ? '' : notLocale ? 'Per ora i segni "vista" valgono solo su questo dispositivo: con l\'aggiornamento del server varranno anche sugli altri, e arriveranno gli acquisti Apple e gli account cancellati dai clienti.' : 'I segni "vista" e "risolta" valgono su tutti i tuoi dispositivi.';
     el('not-filtri').innerHTML = [['nuova', 'Nuove'], ['vista', 'Viste'], ['risolta', 'Risolte']].map(([k, t]) => `<button type="button" data-act="filtroNotifiche" data-f="${k}" aria-pressed="${notFiltro === k}">${t} <span class="num">${n(k)}</span></button>`).join('');
-    const l = notificheUnite(notifiche.filter(x => x.stato === notFiltro)).sort((a, b) => NOT_PESO[a.gravita] - NOT_PESO[b.gravita] || new Date(b.quando || 0) - new Date(a.quando || 0));
+    const l = notificheCon(notFiltro).sort((a, b) => NOT_PESO[a.gravita] - NOT_PESO[b.gravita] || new Date(b.quando || 0) - new Date(a.quando || 0));
     const manca = notificheNonLette();
     el('not-elenco').innerHTML = manca + (l.length ? `<ul class="voci">${l.map(x => notificaHtml(x, true)).join('')}</ul>` : manca ? '' : notLocale === null ? caricando() : vuoto({ nuova: 'Niente di nuovo', vista: 'Nessuna in sospeso', risolta: 'Nessuna risolta' }[notFiltro], { nuova: 'Quando succede qualcosa compare qui e nel numero accanto a Oggi.', vista: 'Le notifiche viste ma non ancora risolte stanno qui.', risolta: 'Le notifiche risolte restano qui 30 giorni.' }[notFiltro]));
 }
